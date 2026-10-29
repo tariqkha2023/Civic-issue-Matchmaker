@@ -2,7 +2,9 @@
 
 Group 26's application matches technical contributors with GitHub issues from civic-tech projects. GitHub is read-only and remains authoritative. The application provides profiles, explained recommendations, private bookmarks and contribution tracking, curator metadata reviews, messages, in-app notifications and source administration.
 
-[Master scope](docs/PROJECT_SCOPE.md) · [Requirements and verification](docs/REQUIREMENTS_STATUS.md)
+[Master scope](docs/PROJECT_SCOPE.md) · [Requirements and verification](docs/REQUIREMENTS_STATUS.md) · [Team setup/data sharing](docs/TEAM_SETUP.md) · [Developer/LLM handoff](docs/DEVELOPER_HANDOFF.md) · [AI and matching](docs/AI_MATCHING.md)
+
+> **Handoff status:** the latest AI, scoring and contribution-removal implementation is still partly uncommitted. Imported issues and AI metadata exist only in the local ignored database; a teammate-ready public snapshot/restore command is not implemented yet. Read the [handoff](docs/DEVELOPER_HANDOFF.md) before distributing a clone.
 
 ## Quick local setup
 
@@ -102,9 +104,9 @@ Every source's entire issue tracker is eligible for ingestion, including closed 
 ## Workflows
 
 1. **Contributor:** set technical skills, civic interests, experience and weekly hours; explore Projects and Discover; inspect score explanations, metadata coverage, source freshness and original GitHub issue details.
-2. **Bookmark or track:** save privately or Track contribution → Start work → Add submission → Mark contribution complete. Stop tracking withdraws activity; completed records are retained and further work uses a new activity.
+2. **Bookmark or track:** save privately or Track contribution → Start work → Add submission → Mark contribution complete. Stop tracking withdraws activity. Remove contribution → Confirm removal deletes your local entry and its history in any state, including completed; the source issue and other contributors remain unchanged. You can track the issue again afterward.
 3. **Source authority:** multiple users can track one issue. Local tracking does not assign, reserve or close it on GitHub. Follow each source's contribution process. Completion is explicitly self-reported; a linked PR is not automatically verified as accepted.
-4. **Feedback:** rate an issue Relevant/Not relevant and optionally explain. Your feedback and completion history contribute only a bounded matching factor.
+4. **Feedback:** rate an issue Relevant/Not relevant and optionally explain. Your feedback, completion history and repository preferences help break equal-fit ties; they do not inflate assessed technical fit.
 5. **Curator:** Review metadata → search a source issue → inspect source → correct skills/topics/difficulty/hours and add a rationale. Corrections remain separate; source changes flag them for re-review. Reset override restores source-derived values.
 6. **Administrator:** assign roles/repository scopes, add GitHub sources, configure scan intervals/topics/mission, queue/resume scans, toggle source enablement and inspect scans/audits.
 7. **Messages and notifications:** coordinate through permitted private conversations, read task/account notifications and scan match digests; manage preferences in Account settings.
@@ -112,7 +114,7 @@ Every source's entire issue tracker is eligible for ingestion, including closed 
 
 ## Matching
 
-The deterministic model uses skills 35%, civic interests 20%, experience/difficulty 15%, availability/effort 15%, optional repository preference 5%, and available explicit feedback/completion history 10%. Missing factors are omitted and weights renormalized. No usable evidence produces Unscored. Metadata coverage is displayed separately; high fit with little metadata is not high confidence. Project languages are contextual hints, not fabricated issue requirements. Location is not scored.
+The versioned `evidence-v4` model uses skills 60%, difficulty/experience 20%, civic interests 15%, and explicit availability/effort 5%. Scores use a fixed 100-point denominator: matching known factors earn points; missing factors remain unknown and do not inflate the remaining factors to 100%. A percentage requires both issue-specific skills and profile skills; topic/repository preference alone produces **Limited information**. Repository preference, own relevance feedback and completion history break equal-fit ties without changing the percentage. AI-inferred skills carry half the evidence weight of stated or curator-reviewed skills, both within skill alignment and in the overall skill factor. Evidence coverage discounts inferred evidence too. Evidence coverage is separate: a high score with partial coverage is not a guarantee of suitability. Source labels, AI suggestions labeled stated/inferred, and curator corrections supply requirements, with curator corrections taking precedence. Project languages remain contextual hints. Location is not scored.
 
 GitHub bodies are displayed as plain text rather than executing imported HTML. Unknown estimates remain unknown. Compatibility is guidance, not probability of acceptance.
 
@@ -153,3 +155,17 @@ See [requirements status](docs/REQUIREMENTS_STATUS.md) for applicable/N/A requir
 This is a locally runnable application with setup and operations instructions. Public hosting, GitHub OAuth/write-back and email delivery are excluded by the agreed delivery choices. GitLab adapter code is retained as groundwork; GitHub is the required source provider. Formal course usability testing and production availability cannot be asserted from automated local tests.
 
 Historical DOCX/PDF references live unchanged in `docs/artifcats/`. Maintained Markdown documents and the master scope govern the transition. The original physical-volunteering examples are isolated fixtures, not real GitHub data or current project opportunities.
+
+### Optional AI enrichment of public issues
+
+Set `OPENROUTER_API_KEY` in `backend/.env` (never commit the key). Run from `backend/`, with the backend environment activated:
+
+```bash
+python -m app.enrichment --limit 50 --budget 0.05
+```
+
+The model is `deepseek/deepseek-v3.2` through OpenRouter. The revised `minimal-requirements-v2` prompt uses public project technology context and separates stated from inferred requirements. Each run processes only enabled projects' open issues, interleaves projects, uses up to four requests concurrently by default (`--workers 1..8`), and reserves conservative request costs before submission. Provider price ceilings are $0.35/million input and $0.60/million output tokens; a run stops on provider errors or when the next request cannot fit its budget. `--budget` accepts at most $2 per invocation. Also set an account/key spending limit in OpenRouter: the application budget is a conservative estimate, not a billing guarantee.
+
+Only public issue titles, descriptions, labels and curated public project context (mission/topics/languages) are sent—not accounts, profiles, messages or passwords. Issue text is untrusted input. The model identifies the smallest defensible skill set, labels each skill explicit or inferred, and explains why it matters. Inferences do not need literal technology mentions or quotes. Basic JSON/schema validation remains; no keyword filter removes inferred skills. A claimed explicit requirement without a matching source quote is retained as inferred. Quotations and model labels are not proof of correctness. Curators can override suggestions; difficulty is requested only when explicitly supported and AI never estimates effort. The first 14,000 characters of each issue are analyzed, so long issues may have incomplete coverage.
+
+Results are cached in `issue_enrichments`; changed issue content, public project context, extraction version or model invalidates the cached suggestions. Curator overrides remain authoritative. Empty/unknown and validation-rejected results are cached too, avoiding repeated charges for unusable output. Re-running processes new or changed issues; provider failures remain retryable. The administrator page displays processing progress and the latest run's estimated spend; issue details and the curator editor show evidence quotations. Browsing makes **no AI calls** and works without an API key once data is enriched. New/changed issues need another explicit enrichment run; hourly GitHub synchronization does not spend AI credits automatically.

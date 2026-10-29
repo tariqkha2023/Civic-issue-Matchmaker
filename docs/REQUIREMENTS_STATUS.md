@@ -23,12 +23,12 @@
 | FR-10 | Revised: GitHub open/closed and assignment remain separate from local tracking. Missing/inaccessible records are not assumed closed. |
 | FR-11 | Staged pages do not replace a published snapshot until complete; failure retains cache and progress. |
 | FR-12–FR-13 | Scoped metadata corrections, rationale, source-change review flag, override reset and audited before/after. |
-| FR-14–FR-19 | Explainable weighted matching, ordering, filters and metadata coverage. Missing metadata can produce Unscored rather than a fabricated value. |
+| FR-14–FR-19 | Explainable weighted matching, ordering, filters and metadata coverage. Missing issue-specific skills produces Limited information rather than a fabricated percentage. Evidence-v4 weights and AI provenance are documented in the scope and README. |
 | FR-20 | Closed issues excluded by default. Exclusion based on another user's local claim is N/A; upstream assignment is shown/filterable. |
 | FR-21 | Revised to Interested/In progress/Submitted/Completed/Withdrawn personal activity. Saved bookmarks remain separate. |
 | FR-22 | N/A for external issues: several contributors can track one issue; there is no local reservation of GitHub work. |
 | FR-23 | Activity event history, saved/unsaved bookmark history and earlier migrated participation events retained. Bookmark actions stay distinct from contribution state. |
-| FR-24–FR-25 | Own relevance feedback/explanation and completed-activity signal contribute an optional bounded 10% factor. No LLM training or external profile inference. |
+| FR-24–FR-25 | Own relevance feedback/explanation and completed activity break equal-fit ties without altering technical fit. Cached LLM extraction analyzes public issues only; no training or external profile inference. |
 | FR-26 | Authoritative GitHub links and project contribution entry points. |
 | FR-27–FR-28 | In-app new-match preferences/threshold and per-scan digests created at successful publication. Very large scans remain quota-dependent. |
 | FR-29 | N/A as written: curators are not external repository maintainers and local tracking is not an upstream claim. |

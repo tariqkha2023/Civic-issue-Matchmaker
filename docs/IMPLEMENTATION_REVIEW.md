@@ -9,6 +9,8 @@ The GitHub-based functional implementation is prepared on `feat/github-issue-tra
 - Five real GitHub projects; all issue states, labels, original issue numbers and assignment metadata. PRs are excluded.
 - Resumable staged scans, full and incremental reconciliation, safe pagination, bounded request retries, quota pauses, hourly scheduling and diagnostics.
 - Contributor/Curator/Administrator interfaces, explained matching with metadata coverage, project directory, filters, bookmarks, nonexclusive contribution activity and relevance feedback.
+- Cached public-issue AI enrichment with evidence quotations, content/version invalidation, provider price ceilings, concurrent request budget reservations, rejection caching and administrator progress. Stated/inferred skills have rationales; inferred skills count at half weight and curator corrections take priority. No AI calls on browse; no private profile/account data sent.
+- Evidence-v4 fit requires issue-specific skills; weights are skills 60%, difficulty 20%, interests 15%, explicit effort 5%. Repository preference and own feedback/completion affect ties only.
 - Curator annotation rationales, source preservation, stale-review flags, reset controls and audit history.
 - Tariq's messages and notifications integrated with participant privacy, preferences, deduplicated match digests and event delivery records.
 - Account export, reauthenticated deletion/anonymization, session safeguards, additive legacy migration and daily SQLite backups.
@@ -16,11 +18,15 @@ The GitHub-based functional implementation is prepared on `feat/github-issue-tra
 
 ## Observed checks
 
-- 54 backend tests passed; 5 PostgreSQL-only legacy tests skipped without an explicit test database.
-- 9 Chromium browser workflows passed across 1920, 1440 and 360-pixel widths.
+- 71 backend tests passed; 5 PostgreSQL-only legacy tests skipped without an explicit test database.
+- 12 Chromium browser workflows passed across 1920, 1440 and 360-pixel widths.
 - Production frontend build, Ruff and source whitespace checks passed.
 - Existing local data upgraded after a consistent backup: four accounts and 19 published legacy issues retained.
-- Real GitHub connectivity and resumed pagination validated; all five sources advanced through multiple staged pages. Full initial indexing is a background operation, not represented as complete until publication.
+- All five initial GitHub imports completed: 21,558 published issues. Open issues are being enriched with cached DeepSeek V3.2 suggestions labeled stated/inferred through OpenRouter under an explicit processing budget.
+
+## Teammate distribution status
+
+The public issue/AI snapshot and safe restore command are still pending. Data currently lives in the ignored private development database. Latest AI/scoring/removal code is partly uncommitted; documentation commits do not deliver that code. See [developer handoff](DEVELOPER_HANDOFF.md) and [team setup](TEAM_SETUP.md).
 
 ## Required acceptance work still outstanding
 
@@ -30,7 +36,7 @@ The implementation is functionally reviewable, but it is not yet formally accept
 - Full applicable WCAG AA and current/previous cross-browser compatibility review.
 - Five-participant first-time-user usability trial.
 - Full PostgreSQL verification when using that database instead of the local SQLite delivery.
-- Completion of initial live indexing under the configured GitHub quota.
+- Formal human assessment of AI-extracted requirement accuracy and recommendation usefulness.
 
 These are not silently marked N/A. Public hosting, write-back/OAuth and email are excluded by the agreed delivery scope. See [requirements status](REQUIREMENTS_STATUS.md) for each applicable or superseded requirement.
 

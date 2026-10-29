@@ -140,7 +140,7 @@ Record attempted/successful scan times, completeness, counts and sanitized failu
 
 Rank issues using technical skill fit, civic interests, experience/difficulty, time/effort, optional repository preference, and bounded history/feedback adjustments. Display the factors and metadata coverage behind every score. With insufficient data, show limited confidence or an unscored issue rather than fabricate certainty.
 
-The scoring target retains explicit weights: skills 35%, civic interests 20%, difficulty/experience 15%, availability/effort 15%, repository preference 5%, history/feedback 10%. Missing/inapplicable factors are omitted and the remaining weights renormalized. History/feedback uses only the user's own data and contributes at most its allocated 10% of the unnormalized model. Without history, the base factors still function.
+The approved `evidence-v4` scoring weights are skills 60%, difficulty/experience 20%, civic interests 15%, and explicit availability/effort 5%. Scores use a fixed 100-point denominator. Matching known factors earn points; missing factors remain unknown and limit the available score instead of inflating the remaining factors. A percentage requires issue-specific skill evidence and profile skills. Otherwise display Limited information. Repository preferences, own feedback and completed activity affect equal-fit ordering only, not assessed fit. Cached LLM enrichment of public issue text supplies evidence-backed requirements; original labels and curator overrides remain preserved, with curator corrections taking priority. AI does not estimate effort or assign fit percentages. Distinguish stated and inferred skills with rationales and optional source quotations; inferred skills carry half the evidence weight of stated or curator-reviewed skills, and evidence coverage reflects this discount. Basic schema validation remains but inference is not rejected for lacking literal keywords. Record model/version and provenance; invalidate enrichment when source content changes. Processing is an explicit, budget-limited operator action rather than a request-time dependency.
 
 A repository language is a weak project-level signal; it is not proof that a particular issue requires that language. Prefer explicit issue evidence and curator-reviewed classifications. Preserve unknown difficulty/effort. Display metadata provenance and coverage separately from compatibility. Scores are guidance, not estimates of acceptance probability.
 
@@ -326,3 +326,7 @@ Module boundaries are shared. Coordinate API/data contracts before implementing 
 - [Layered architecture](layered_system_architecture.md)
 - [Historical artifact handling](artifcats/AGENTS.md)
 - [Original Civic Issue Finder inspiration](https://github.com/codeforamerica/civic-issue-finder)
+
+### Contribution removal
+
+Contributors can remove their own local contribution in any state, including completed and withdrawn. Removal deletes that entry and its local event history, with confirmation in the UI and stale-version protection in the API. It does not delete the source issue, other users' contributions or independent bookmarks. The issue can be tracked again afterward.
