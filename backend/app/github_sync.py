@@ -7,7 +7,7 @@ never partially overwritten. Anonymous API limits pause rather than lose progres
 import os
 import time
 from datetime import datetime, timezone
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 from sqlalchemy import delete, select, update
@@ -39,7 +39,7 @@ class SourceFailure(Exception):
         super().__init__(message)
 
 
-def read(client, url, token=None):
+def read(client, url, token=None, redirects=0):
     parsed = urlsplit(url)
     if parsed.scheme != "https" or parsed.netloc != "api.github.com" or parsed.username:
         raise SourceFailure("Unsafe source URL rejected.")
@@ -59,6 +59,11 @@ def read(client, url, token=None):
                 ) from None
             time.sleep(2**attempt)
             continue
+        if response.status_code in {301, 302, 307, 308}:
+            if redirects >= 3 or not response.headers.get("location"):
+                raise SourceFailure("GitHub redirect limit exceeded.")
+            destination = urljoin(url, response.headers["location"])
+            return read(client, destination, token, redirects + 1)
         if response.status_code in {403, 429}:
             reset = response.headers.get("x-ratelimit-reset", "")
             retry = response.headers.get("retry-after", "")
@@ -156,10 +161,27 @@ def sync_source(db, repo, max_pages=5, transport=None):
                     project.get("id"), int
                 ):
                     raise ValueError("Missing repository identity")
+                if project.get("private") or project.get("visibility") == "private":
+                    raise SourceFailure(
+                        "Only public civic repositories may be published to contributors."
+                    )
                 canonical = validate_path(project["full_name"])
+                if project.get("html_url") != f"https://github.com/{canonical}":
+                    raise SourceFailure("Invalid canonical GitHub repository URL.")
                 if config.get("github_id") and config["github_id"] != project["id"]:
                     raise SourceFailure(
                         "Repository identity changed. Administrator review required."
+                    )
+                collision = db.scalar(
+                    select(Repository.id).where(
+                        Repository.source == "github",
+                        Repository.path == canonical,
+                        Repository.id != repo.id,
+                    )
+                )
+                if collision:
+                    raise SourceFailure(
+                        "Renamed repository is already configured; administrator reconciliation required."
                     )
                 repo.path = canonical
                 config.update(

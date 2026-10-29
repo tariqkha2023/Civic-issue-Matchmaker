@@ -473,3 +473,73 @@ def test_scan_checkpoint_preserves_admin_owned_settings(db_engine):
         assert row.fields["name"] == "Updated project"
         assert row.fields["interval_minutes"] == 120
         assert row.fields["pages"] == 3
+
+
+def test_repository_rename_redirect_retains_issue_identity(db_engine):
+    def moved(request):
+        if request.url.path == "/repos/civic/test":
+            return httpx.Response(
+                301, headers={"Location": "https://api.github.com/repositories/42"}
+            )
+        if request.url.path == "/repositories/42":
+            return httpx.Response(
+                200,
+                json={
+                    "id": 42,
+                    "full_name": "civic/renamed",
+                    "html_url": "https://github.com/civic/renamed",
+                },
+            )
+        assert request.url.path == "/repos/civic/renamed/issues"
+        return httpx.Response(
+            200,
+            json=[{**issue(), "html_url": "https://github.com/civic/renamed/issues/1"}],
+        )
+
+    with Session(db_engine) as db:
+        r = repo(db)
+        sync_source(db, r, transport=transport([[issue()]]))
+        original_id = db.scalar(select(Task.id))
+        assert sync_source(db, r, transport=httpx.MockTransport(moved)) == "completed"
+        assert r.path == "civic/renamed"
+        assert db.scalar(select(Task.id)) == original_id
+        assert len(db.scalars(select(Task)).all()) == 1
+
+
+def test_private_source_is_never_published(db_engine):
+    def private(request):
+        return httpx.Response(
+            200,
+            json={
+                "id": 42,
+                "full_name": "civic/test",
+                "html_url": "https://github.com/civic/test",
+                "private": True,
+            },
+        )
+
+    with Session(db_engine) as db:
+        r = repo(db)
+        assert sync_source(db, r, transport=httpx.MockTransport(private)) == "failed"
+        assert "Only public" in r.scan_error
+        assert list(db.scalars(select(Task))) == []
+
+
+def test_deleted_accounts_cannot_receive_privileged_roles(client, db_engine):
+    admin = register(client, "active-admin@example.com")
+    with Session(db_engine) as db:
+        db.add(AccountRole(user_id=admin["id"], role="administrator"))
+        deleted = User(
+            email="deleted@example.com",
+            password_hash="unused",
+            profile={"deleted": True},
+        )
+        db.add(deleted)
+        db.commit()
+        target = deleted.id
+    assert (
+        client.put(
+            f"/api/admin/users/{target}/roles", json={"roles": ["administrator"]}
+        ).status_code
+        == 410
+    )

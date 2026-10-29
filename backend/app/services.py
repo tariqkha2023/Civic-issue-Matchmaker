@@ -152,6 +152,8 @@ def assign_roles(db, actor, user_id, granted, repository_ids, commit=True):
     target = db.get(User, user_id)
     if not target:
         raise HTTPException(404, "Account not found.")
+    if target.profile.get("deleted"):
+        raise HTTPException(410, "Deleted accounts cannot receive privileges.")
     if "administrator" in roles(db, target) and "administrator" not in granted:
         admins = db.scalars(
             select(AccountRole).where(AccountRole.role == "administrator")
