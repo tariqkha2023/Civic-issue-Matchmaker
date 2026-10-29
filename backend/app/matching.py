@@ -16,6 +16,14 @@ SKILLS = [
     "java",
     "go",
     "rust",
+    "perl",
+    "ruby",
+    "testing",
+    "translation",
+    "docker",
+    "devops",
+    "postgresql",
+    "fastapi",
 ]
 LEVELS = ["Beginner", "Intermediate", "Advanced"]
 
@@ -26,7 +34,15 @@ def derive_metadata(labels):
         skill for skill in SKILLS if skill in lowered or f"skill:{skill}" in lowered
     ]
     difficulty = None
-    if "good first issue" in lowered or "beginner" in lowered:
+    if any(
+        label in lowered
+        for label in [
+            "good first issue",
+            "beginner",
+            "new contributor opportunity",
+            "suitable for volunteers",
+        ]
+    ):
         difficulty = "Beginner"
     for level in LEVELS:
         if level.lower() in lowered or f"difficulty:{level.lower()}" in lowered:
@@ -53,7 +69,7 @@ def derive_metadata(labels):
     }
 
 
-def score(profile, metadata, repository):
+def score(profile, metadata, repository, history=None):
     factors = []
     skills = {s.lower() for s in profile.get("skills", [])}
     interests = {s.lower() for s in profile.get("interests", [])}
@@ -117,6 +133,18 @@ def score(profile, metadata, repository):
                 else "Outside your preferred repositories.",
             )
         )
+    if history:
+        fit = history.get("relevance")
+        if fit is None and history.get("completed"):
+            fit = 1
+        if fit is not None:
+            factors.append(
+                (
+                    0.10,
+                    float(fit),
+                    "Your explicit relevance feedback and completion history contribute a bounded 10% factor.",
+                )
+            )
     total = sum(w for w, _, _ in factors)
     result = (
         round(100 * sum(w * value for w, value, _ in factors) / total, 1)
