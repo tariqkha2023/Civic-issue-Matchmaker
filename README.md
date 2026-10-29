@@ -126,6 +126,8 @@ A one-pass worker can be run from `backend` with the environment active:
 python -m app.worker --once
 ```
 
+The older `app.manage`/`app.ingestion` commands are retained for legacy fixtures; use the worker and Administration for real GitHub synchronization.
+
 The worker creates a consistent SQLite backup daily and retains seven dated backups under `BACKUP_DIR`. These contain private data and are gitignored. To restore locally, stop both backend and any separate workers, preserve the current database, copy the selected backup over `backend/civic-dev.db`, then restart. Test recovery using a separate copy first. Seven-day backup rotation bounds retention of data removed from the live database. PostgreSQL deployments require their own database backup/restore procedure; automated backups in this local release are SQLite-specific.
 
 ## Verify

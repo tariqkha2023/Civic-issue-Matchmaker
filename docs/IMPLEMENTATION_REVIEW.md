@@ -16,7 +16,7 @@ The GitHub-based functional implementation is prepared on `feat/github-issue-tra
 
 ## Observed checks
 
-- 51 backend tests passed; 5 PostgreSQL-only legacy tests skipped without an explicit test database.
+- 54 backend tests passed; 5 PostgreSQL-only legacy tests skipped without an explicit test database.
 - 9 Chromium browser workflows passed across 1920, 1440 and 360-pixel widths.
 - Production frontend build, Ruff and source whitespace checks passed.
 - Existing local data upgraded after a consistent backup: four accounts and 19 published legacy issues retained.
@@ -45,3 +45,5 @@ These are not silently marked N/A. Public hosting, write-back/OAuth and email ar
 7. Review commit attribution and changes, then explicitly approve any push.
 
 Preexisting local `package.json`/lockfile changes adding a coding-tool dependency are intentionally excluded from this implementation's commits. Private presentation files, databases, credentials and backups remain ignored.
+
+The committed dependency baseline was also installed and built in a clean temporary export. Vite is pinned to 6.4.5; that clean install reported zero npm audit vulnerabilities. Private-source rejection and safe repository-rename redirects have additional regression coverage.

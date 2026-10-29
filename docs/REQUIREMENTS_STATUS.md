@@ -66,7 +66,7 @@ These are verification work, not automatic N/A exclusions. Do not present the pr
 
 ## Verification record
 
-- Backend regression suite: 51 passed; five PostgreSQL-only legacy tests skipped locally without a test database.
+- Backend regression suite: 54 passed; five PostgreSQL-only legacy tests skipped locally without a test database.
 - All nine Chromium browser workflows passed across desktop/mobile widths; production build and Ruff passed.
 - New tests cover all-state paginated ingestion, PR exclusion, resumable quota failures, snapshot/source preservation, curator review flags, nonexclusive tracking, evidence/state validation, personal feedback, export/deletion and backup data recovery.
 - Existing tests retain authentication/profile/role/messaging coverage and explicit legacy fixture behavior. Local fixture creation requires `APP_DEMO=true`; it is disabled by default.
@@ -75,3 +75,5 @@ These are verification work, not automatic N/A exclusions. Do not present the pr
 ## Live upgrade smoke check
 
 The existing SQLite database was consistently backed up before migration. All four existing accounts and 19 published legacy issues were preserved. A real read-only HOT Tasking Manager request successfully staged its first tracker page, and the worker subsequently advanced multiple pages for all five configured sources. Repository-ID pagination was verified live and added to regression coverage. These are connectivity/staging checks, not evidence that all five trackers completed indexing. The worker continues resumable scans subject to GitHub quotas.
+
+The committed dependency baseline was also installed and built in a clean temporary export. Vite is pinned to 6.4.5; that clean install reported zero npm audit vulnerabilities. Private-source rejection and safe repository-rename redirects have additional regression coverage.

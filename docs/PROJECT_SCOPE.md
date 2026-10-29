@@ -1,8 +1,11 @@
 # Civic Issue Matchmaker Master Project Scope
 
-**Team:** Group 26  
-**Version:** 1.0  
-**Effective date:** October 28, 2026  
+**Team:** Group 26
+
+**Version:** 1.0
+
+**Effective date:** October 28, 2026
+
 **Status:** Target scope for the transition to real GitHub issue sources. This document defines intended behavior; it is not a claim that every function is implemented.
 
 ## 1. Product definition
@@ -323,4 +326,3 @@ Module boundaries are shared. Coordinate API/data contracts before implementing 
 - [Layered architecture](layered_system_architecture.md)
 - [Historical artifact handling](artifcats/AGENTS.md)
 - [Original Civic Issue Finder inspiration](https://github.com/codeforamerica/civic-issue-finder)
-
