@@ -24,6 +24,8 @@ from app.store import (
     ParticipationEvent,
     RelevanceFeedback,
     SavedTask,
+    SupportReply,
+    SupportRequest,
 )
 
 router = APIRouter(prefix="/api")
@@ -72,6 +74,8 @@ def export(user: Actor, db: DB):
         ),
         "feedback": rows(RelevanceFeedback, RelevanceFeedback.user_id == user.id),
         "notifications": rows(Notification, Notification.user_id == user.id),
+        "support_requests": rows(SupportRequest, SupportRequest.user_id == user.id),
+        "support_replies": rows(SupportReply, SupportReply.request_id.in_(select(SupportRequest.id).where(SupportRequest.user_id == user.id))),
         "messages": rows(
             Message, or_(Message.sender_id == user.id, Message.recipient_id == user.id)
         ),
@@ -115,6 +119,9 @@ def delete_account(body: DeleteInput, response: Response, user: Actor, db: DB):
             or_(Message.sender_id == uid, Message.recipient_id == uid)
         )
     )
+    owned_support = select(SupportRequest.id).where(SupportRequest.user_id == uid)
+    db.execute(delete(SupportReply).where(SupportReply.request_id.in_(owned_support)))
+    db.execute(delete(SupportRequest).where(SupportRequest.user_id == uid))
     db.execute(delete(AuthEvent).where(AuthEvent.actor_id == uid))
     for event in db.scalars(
         select(AuditEntry).where(

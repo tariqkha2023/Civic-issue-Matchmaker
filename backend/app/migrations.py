@@ -67,6 +67,9 @@ def migrate(engine):
                     )
                 )
             db.add(SchemaVersion(version=2))
+        # create_all adds support and quarantine tables without rewriting legacy rows.
+        if not db.get(SchemaVersion, 3):
+            db.add(SchemaVersion(version=3))
         for name in ["scheduler", "role-administration"]:
             if not db.get(JobLease, name):
                 db.add(JobLease(name=name))

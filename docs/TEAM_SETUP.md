@@ -49,7 +49,6 @@ Save the fresh random passwords printed once:
 | Email | Role |
 |---|---|
 | `volunteer@civic.demo` | Contributor |
-| `maintainer@civic.demo` | Curator |
 | `administrator@civic.demo` | Administrator |
 
 In another terminal at the project root, run `npm run dev` and open
@@ -100,7 +99,7 @@ contains private records and must not be shared as the teammate seed.
 - Confirm Projects contains five sources and imported issue counts.
 - Save a profile; inspect Discover's score explanations and AI stated/inferred labels.
 - Track an issue, remove the entry, then track it again.
-- Inspect curator metadata and administrator progress controls using those roles.
+- Use Contact Support as a contributor and inspect research quality/source controls as an administrator. Legacy curator accounts have contributor access only. See [role and support changes](ROLES_SUPPORT.md).
 - Restart both servers and confirm the data persists.
 - Repeat import and verify your accounts, bookmarks and activity remain.
 

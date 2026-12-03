@@ -24,6 +24,7 @@ from app.github_sync import acquire, release
 from app.migrations import migrate
 from app.research_collect import CollectionError, Collector
 from app.research_schema import (
+    RESULT_VERSION,
     SYSTEM_PROMPT,
     VERSION,
     ResearchResult,
@@ -114,9 +115,12 @@ def run(
             )
             if task_ids:
                 stmt = stmt.where(Task.id.in_(task_ids))
+            from app.store import ResearchControl
+
+            controls = {r.task_id: r.fields for r in db.scalars(select(ResearchControl))}
             groups = {}
             for task, repo in db.execute(stmt):
-                if not task_ids and reviewed_context(task):
+                if not task_ids and reviewed_context(task) and controls.get(task.id, {}).get("state") != "requested":
                     stats["skipped"] += 1
                     continue
                 groups.setdefault(repo.id, []).append((task, repo))
@@ -130,6 +134,7 @@ def run(
                     project = project_context(settings.fields) if settings else {}
                     row = db.get(IssueResearch, task.id)
                     data = row.fields if row else {}
+                    request_id = controls.get(task.id, {}).get("request_id")
                     bundle = data.get("bundle", {})
                     fresh = (
                         bundle.get("version") == VERSION
@@ -144,6 +149,8 @@ def run(
                         or (
                             data.get("attempt_hash") == digest(bundle)
                             and data.get("model") == MODEL
+                            and data.get("attempt_version") == RESULT_VERSION
+                            and data.get("attempt_request_id") == request_id
                         )
                     ):
                         stats["skipped"] += 1
@@ -198,6 +205,8 @@ def run(
                             row.fields = {
                                 **data,
                                 "attempt_hash": digest(bundle),
+                                "attempt_version": RESULT_VERSION,
+                                "attempt_request_id": request_id,
                                 "status": "rejected",
                                 "model": MODEL,
                             }
@@ -219,10 +228,14 @@ def run(
                                 **data,
                                 "result": result,
                                 "result_hash": digest(bundle),
+                                "result_version": RESULT_VERSION,
                                 "attempt_hash": digest(bundle),
+                                "attempt_version": RESULT_VERSION,
+                                "attempt_request_id": request_id,
                                 "status": "accepted",
                                 "model": MODEL,
                                 "generated_at": time.time(),
+                                "request_id": request_id,
                             }
                             stats["accepted"] += 1
                     ledger.fields = {**ledger.fields, **stats}

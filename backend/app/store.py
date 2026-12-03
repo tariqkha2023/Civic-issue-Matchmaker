@@ -153,6 +153,33 @@ class Message(Base):
     created_at: Mapped[float] = mapped_column(Float, default=time.time, index=True)
 
 
+class SupportRequest(Base):
+    __tablename__ = "support_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    subject: Mapped[str] = mapped_column(String(160))
+    status: Mapped[str] = mapped_column(default="open")
+    user_unread: Mapped[bool] = mapped_column(default=False)
+    admin_unread: Mapped[bool] = mapped_column(default=True)
+    updated_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+class SupportReply(Base):
+    __tablename__ = "support_replies"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("support_requests.id"), index=True)
+    sender_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    from_support: Mapped[bool]
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+class ResearchControl(Base):
+    __tablename__ = "research_controls"
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"), primary_key=True)
+    fields: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
 class SchemaVersion(Base):
     __tablename__ = "schema_versions"
     version: Mapped[int] = mapped_column(primary_key=True)

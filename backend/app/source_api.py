@@ -8,10 +8,9 @@ from sqlalchemy import select
 
 from app.application import DB, Actor
 from app.projects import project_view, settings, validate_path
-from app.services import can_maintain, require_admin
+from app.services import require_admin
 from app.store import (
     AuditEntry,
-    MetadataCorrection,
     Repository,
     ScanRun,
     SourceSettings,
@@ -27,15 +26,17 @@ def research_status(user: Actor, db: DB):
     from app.discovery_context import reviewed_context
     from app.enrichment import MODEL, project_context
     from app.research_schema import VERSION, digest, source_hash
-    from app.store import IssueResearch, JobLease, ResearchRun
+    from app.store import IssueResearch, JobLease, ResearchControl, ResearchRun
 
     rows = {r.task_id: r for r in db.scalars(select(IssueResearch))}
+    controls = {r.task_id: r.fields for r in db.scalars(select(ResearchControl))}
     projects = {r.repository_id: project_context(r.fields) for r in db.scalars(select(SourceSettings))}
     counts = dict(open_issues=0, collected=0, awaiting_interpretation=0,
                   saved_backgrounds=0, ai_backgrounds=0, with_background=0)
     for task in db.scalars(select(Task).join(Repository).where(
         Task.status == "open", Repository.source == "github", Repository.enabled.is_(True)
     )):
+        task._research_control = controls.get(task.id)
         counts["open_issues"] += 1
         project = projects.get(task.repository_id, {})
         row = rows.get(task.id)
@@ -231,56 +232,9 @@ def scans(user: Actor, db: DB):
 
 @router.delete("/maintainer/tasks/{task_id}/metadata", status_code=204)
 def reset_metadata(task_id: int, user: Actor, db: DB):
-    task = db.get(Task, task_id)
-    if not task:
-        raise HTTPException(404, "Issue not found.")
-    if not can_maintain(db, user, task.repository_id):
-        raise HTTPException(403, "Curator access required for this project.")
-    row = db.get(MetadataCorrection, task_id)
-    if row:
-        db.add(
-            AuditEntry(
-                actor_id=user.id,
-                action="metadata.reset",
-                target=f"task:{task_id}",
-                details={"before": row.fields},
-            )
-        )
-        db.delete(row)
-        db.commit()
+    raise HTTPException(403, "Manual issue metadata editing is no longer available.")
 
 
 @router.get("/curator/issues")
 def curator_issues(user: Actor, db: DB, q: str = "", page: int = 1):
-    from sqlalchemy import func
-
-    from app.services import roles
-    from app.store import MaintainerAccess
-    from app.views import projection_context, task_view
-
-    if not {"maintainer", "administrator"} & set(roles(db, user)):
-        raise HTTPException(403, "Curator access required.")
-    statement = (
-        select(Task, Repository).join(Repository).where(Repository.source == "github")
-    )
-    if "administrator" not in roles(db, user):
-        scopes = select(MaintainerAccess.repository_id).where(
-            MaintainerAccess.user_id == user.id
-        )
-        statement = statement.where(Repository.id.in_(scopes))
-    if q:
-        statement = statement.where(Task.title.ilike("%" + q[:200] + "%"))
-    count = db.scalar(select(func.count()).select_from(statement.subquery()))
-    candidates = list(
-        db.execute(
-            statement.order_by(Task.id.desc()).offset((max(1, page) - 1) * 20).limit(20)
-        )
-    )
-    context = projection_context(db, user, [t.id for t, _ in candidates])
-    return {
-        "items": [
-            task_view(t, r, profile=user.profile, db=db, user=user, context=context)
-            for t, r in candidates
-        ],
-        "total": count,
-    }
+    raise HTTPException(403, "Metadata review has been retired.")

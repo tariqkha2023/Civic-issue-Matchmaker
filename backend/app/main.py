@@ -28,6 +28,7 @@ from app.messaging import notify
 from app.messaging import router as messaging_router
 from app.migrations import migrate
 from app.privacy import router as privacy_router
+from app.research_quality import router as quality_router
 from app.security import hash_password, token_hash, verify_password
 from app.source_api import router as source_router
 from app.store import (
@@ -406,3 +407,6 @@ app.include_router(messaging_router)
 app.include_router(contributions_router)
 app.include_router(privacy_router)
 app.include_router(source_router)
+
+
+app.include_router(quality_router)

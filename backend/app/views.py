@@ -14,6 +14,7 @@ from app.store import (
     MaintainerAccess,
     MetadataCorrection,
     RelevanceFeedback,
+    ResearchControl,
     SourceSettings,
 )
 from app.task_guidance import task_guidance
@@ -34,6 +35,7 @@ def projection_context(db, user, task_ids=None):
         return result
 
     return {
+        "controls": {r.task_id: r.fields for r in rows(ResearchControl)},
         "enrichments": {r.task_id: r for r in rows(IssueEnrichment)},
         "research": {r.task_id: r for r in rows(IssueResearch)},
         "info": {r.task_id: r.fields for r in rows(IssueInfo)},
@@ -88,7 +90,11 @@ def task_view(task, repo, saved=False, profile=None, db=None, user=None, context
         "tracking": set(),
         "completed": set(),
     }
-    correction = context["corrections"].get(task.id, {})
+    if "controls" in context:
+        task._research_control = context["controls"].get(task.id)
+    elif hasattr(task, "_research_control"):
+        del task._research_control
+    correction = {}
     metadata = effective_metadata(
         task,
         context.get("enrichments", {}).get(task.id),
@@ -132,15 +138,14 @@ def task_view(task, repo, saved=False, profile=None, db=None, user=None, context
         "reviewed_context": review,
         "clarifications": guidance,
         "source_enabled": repo.enabled,
-        "metadata_origin": "curator reviewed"
-        if correction
-        else "AI enriched + source labels"
+        "metadata_origin": "AI enriched + source labels"
         if metadata.get("ai_model")
+        else "AI-researched civic causes + source metadata"
+        if any(c["origin"] == "ai_inferred" for c in metadata.get("civic_causes", []))
         else "saved research + source labels"
         if metadata.get("research_evidence")
         else "source derived",
-        "can_manage": "administrator" in context["roles"]
-        or ("maintainer" in context["roles"] and repo.id in context["scopes"]),
+        "can_manage": False,
         "tracking": task.id in context["tracking"],
         "feedback": {"relevant": feedback.relevant, "explanation": feedback.explanation}
         if feedback

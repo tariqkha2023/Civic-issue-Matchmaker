@@ -4,8 +4,9 @@ import os
 
 from sqlalchemy import select
 
+from app.civic_causes import topic_names
 from app.discovery_context import reviewed_context
-from app.discovery_search import search_result, skill_matches
+from app.discovery_search import cause_matches, search_result, skill_matches
 from app.enrichment import effective_metadata, project_context
 from app.store import Repository, SavedTask, Task
 from app.views import projection_context, task_view
@@ -52,6 +53,7 @@ def discover(
     context = projection_context(db, user, [t.id for t, _ in candidates])
     results = []
     for task, repo in candidates:
+        task._research_control = context.get("controls", {}).get(task.id)
         if (
             repo.source != "github"
             and repo.selection_labels
@@ -86,7 +88,7 @@ def discover(
         )
         if terms and match is None:
             continue
-        if topic and topic.lower() not in [t.lower() for t in meta["topics"]]:
+        if topic and not any(cause_matches(t, topic) for t in topic_names(meta, include_suggested)):
             continue
         searchable_skills = [
             s

@@ -259,10 +259,10 @@ def test_real_api_search_projection_scoring_and_no_network(
     with Session(db_engine) as db:
         row = save_result(db, ids[0])
         task = db.get(Task, ids[0])
-        # An inferred skill cannot override an explicit curator selection.
+        # Retired curator overrides cannot replace source or researched skills.
         assert effective_metadata(
             task, correction={"skills": ["documentation"]}, research=row
-        )["skills"] == ["documentation"]
+        )["skills"] == ["python"]
     register(client)
     profile = client.get("/api/me").json()["profile"]
     profile["skills"] = ["python"]

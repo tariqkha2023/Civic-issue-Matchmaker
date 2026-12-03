@@ -1,6 +1,6 @@
 # Civic Issue Matchmaker
 
-Group 26's application matches technical contributors with GitHub issues from civic-tech projects. GitHub is read-only and remains authoritative. The application provides profiles, explained recommendations, private bookmarks and contribution tracking, curator metadata reviews, messages, in-app notifications and source administration.
+Group 26's application matches technical contributors with GitHub issues from civic-tech projects. GitHub is read-only and remains authoritative. The application provides profiles, explained recommendations, private bookmarks and contribution tracking, research quality controls, Contact Support, in-app notifications and source administration.
 
 [Master scope](docs/PROJECT_SCOPE.md) · [Requirements and verification](docs/REQUIREMENTS_STATUS.md) · [Team setup/data sharing](docs/TEAM_SETUP.md) · [Developer/LLM handoff](docs/DEVELOPER_HANDOFF.md) · [AI and matching](docs/AI_MATCHING.md)
 
@@ -47,7 +47,7 @@ APP_DEMO=false
 BACKUP_DIR=./backups
 ```
 
-These are the defaults in `.env.example`. Leave both `GITHUB_TOKEN` and `OPENROUTER_API_KEY` absent for teammate setup. `ENABLE_WORKER=false` keeps the imported public snapshot unchanged on first launch; profiles, discovery, matching, bookmarks, contributions, curator reviews and messages still work locally.
+These are the defaults in `.env.example`. Leave both `GITHUB_TOKEN` and `OPENROUTER_API_KEY` absent for teammate setup. `ENABLE_WORKER=false` keeps the imported public snapshot unchanged on first launch; profiles, discovery, matching, bookmarks, contributions, research quality controls and Contact Support work locally.
 
 To deliberately refresh sources later, set `ENABLE_WORKER=true` and optionally provide your own public-read `GITHUB_TOKEN`. Large tracker indexing is quota-dependent: scans stage pages, pause on limits and resume without losing progress. Source content or project context changes may invalidate affected AI caches; refreshing GitHub never launches paid enrichment automatically.
 
@@ -72,10 +72,9 @@ Windows:
 | Account | Role |
 |---|---|
 | `volunteer@civic.demo` | Contributor |
-| `maintainer@civic.demo` | Curator for the configured sources |
 | `administrator@civic.demo` | Administrator |
 
-The email names remain compatible with the earlier demo; the user-facing roles are Contributor and Curator. Existing passwords/profiles are preserved. Rerunning setup does not print or reset old passwords. Store new passwords when printed. Public signup creates contributors only. Issues with no cached AI requirements remain source-derived or Limited information; setup does not spend credits to fill those gaps.
+The user-facing roles are Contributor and Administrator. Legacy curator accounts retain standard contributor access only. Existing passwords/profiles are preserved. Rerunning setup does not print or reset old passwords. Store new passwords when printed. Public signup creates contributors only. Issues with no cached AI requirements remain source-derived or Limited information; setup does not spend credits to fill those gaps.
 
 ### Start the frontend
 
@@ -117,14 +116,14 @@ Every source's entire issue tracker is eligible for ingestion, including closed 
 2. **Bookmark or track:** save privately or Track contribution → Start work → Add submission → Mark contribution complete. Stop tracking withdraws activity. Remove contribution → Confirm removal deletes your local entry and its history in any state, including completed; the source issue and other contributors remain unchanged. You can track the issue again afterward.
 3. **Source authority:** multiple users can track one issue. Local tracking does not assign, reserve or close it on GitHub. Follow each source's contribution process. Completion is explicitly self-reported; a linked PR is not automatically verified as accepted.
 4. **Feedback:** rate an issue Relevant/Not relevant and optionally explain. Your feedback, completion history and repository preferences help break equal-fit ties; they do not inflate assessed technical fit.
-5. **Curator:** Review metadata → search a source issue → inspect source → correct skills/topics/difficulty/hours and add a rationale. Corrections remain separate; source changes flag them for re-review. Reset override restores source-derived values.
+5. **Research quality:** Administrators can flag interpretations, request explicit re-research, and approve validated replacements. Manual issue overrides are retired. See [roles, support, and research quality](docs/ROLES_SUPPORT.md).
 6. **Administrator:** assign roles/repository scopes, add GitHub sources, configure scan intervals/topics/mission, queue/resume scans, toggle source enablement and inspect scans/audits.
-7. **Messages and notifications:** coordinate through permitted private conversations, read task/account notifications and scan match digests; manage preferences in Account settings.
+7. **Contact Support and notifications:** contact the shared support inbox, read task/account notifications and scan match digests; manage preferences in Account settings.
 8. **Privacy:** export your personal data as JSON or reauthenticate to delete/anonymize your account. The last administrator must appoint another before deletion. Personal messages involving a deleted account are removed; shared source issues and sanitized audit references remain.
 
 ## Matching
 
-The versioned `skills-interests-v5` model compares skills (80%) and civic interests (20%) when both factors are available. Missing factors are omitted and the remaining weights rescaled. A percentage requires issue-specific skills and profile skills; civic interests alone cannot establish technical fit. Inferred skills carry half the weight of stated or curator-reviewed skills within skill alignment. Evidence availability is shown separately: even a 100/100 score can be based on limited evidence. Repository preference, feedback and contribution history break equal-score ties. Difficulty, weekly availability and project languages do not affect this score. Curator corrections take precedence over source labels, cached AI suggestions and saved research.
+The versioned `skills-interests-v5` model compares skills (80%) and civic interests (20%) when both factors are available. Missing factors are omitted and the remaining weights rescaled. A percentage requires issue-specific skills and profile skills; civic interests alone cannot establish technical fit. Inferred skills carry half the weight of stated skills within skill alignment. Evidence availability is shown separately: even a 100/100 score can be based on limited evidence. Repository preference, feedback and contribution history break equal-score ties. Difficulty, weekly availability and project languages do not affect this score. Historical correction rows are retained but no longer affect discovery or scoring.
 
 Discover searches original issues, current AI interpretations and saved project research, with related wording, relevance sorting and explained result origins. The suggested-skills toggle affects search and skill filtering, not personal scores. Twenty unchanged source issues include richer saved research; other issues use their cached interpretation. Contributor task questions are separated from internal review limitations, which appear only in the source/evidence details. The public bundle includes 2,389 accepted interpretations and 1,150 cached validation rejections; rejected outputs fall back to original source information without another AI call.
 
@@ -178,9 +177,9 @@ python -m app.enrichment --limit 50 --budget 0.05
 
 The model is `deepseek/deepseek-v3.2` through OpenRouter. The revised `issue-interpretation-v3` prompt uses public project technology context and separates stated from inferred requirements. Each run processes only enabled projects' open issues, interleaves projects, uses up to four requests concurrently by default (`--workers 1..8`), and reserves conservative request costs before submission. Provider price ceilings are $0.35/million input and $0.60/million output tokens; a run stops on provider errors or when the next request cannot fit its budget. `--budget` accepts at most $2 per invocation. Also set an account/key spending limit in OpenRouter: the application budget is a conservative estimate, not a billing guarantee.
 
-Only public issue titles, descriptions, labels and curated public project context (mission/topics/languages) are sent—not accounts, profiles, messages or passwords. Issue text is untrusted input. The model identifies the smallest defensible skill set, labels each skill explicit or inferred, and explains why it matters. Inferences do not need literal technology mentions or quotes. Basic JSON/schema validation remains; no keyword filter removes inferred skills. A claimed explicit requirement without a matching source quote is retained as inferred. Quotations and model labels are not proof of correctness. Curators can override suggestions; difficulty is requested only when explicitly supported and AI never estimates effort. The first 14,000 characters of each issue are analyzed, so long issues may have incomplete coverage.
+Only public issue titles, descriptions, labels and curated public project context (mission/topics/languages) are sent—not accounts, profiles, messages or passwords. Issue text is untrusted input. The model identifies the smallest defensible skill set, labels each skill explicit or inferred, and explains why it matters. Inferences do not need literal technology mentions or quotes. Basic JSON/schema validation remains; no keyword filter removes inferred skills. A claimed explicit requirement without a matching source quote is retained as inferred. Quotations and model labels are not proof of correctness. Administrators can quarantine misleading interpretations; difficulty is requested only when explicitly supported and AI never estimates effort. The first 14,000 characters of each issue are analyzed, so long issues may have incomplete coverage.
 
-Results are cached in `issue_enrichments`; changed issue content, public project context, extraction version or model invalidates the cached suggestions. Curator overrides remain authoritative. Empty/unknown and validation-rejected results are cached too, avoiding repeated charges for unusable output. Re-running processes new or changed issues; provider failures remain retryable. The administrator page displays processing progress and the latest run's estimated spend; issue details and the curator editor show evidence quotations. Browsing makes **no AI calls** and works without an API key once data is enriched. New/changed issues need another explicit enrichment run; hourly GitHub synchronization does not spend AI credits automatically.
+Results are cached in `issue_enrichments`; changed issue content, public project context, extraction version or model invalidates the cached suggestions. Flagged interpretations stay suppressed until a new validated contextual interpretation is approved. Empty/unknown and validation-rejected results are cached too, avoiding repeated charges for unusable output. Re-running processes new or changed issues; provider failures remain retryable. The administrator page displays processing progress and the latest run's estimated spend; issue details show evidence quotations. Browsing makes **no AI calls** and works without an API key once data is enriched. New/changed issues need another explicit enrichment run; hourly GitHub synchronization does not spend AI credits automatically.
 
 ### Testing from another computer
 

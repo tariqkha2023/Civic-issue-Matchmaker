@@ -17,7 +17,9 @@ def reviews():
 
 
 def reviewed_context(task, research=None, project=None):
-    item = reviews().get(getattr(task, "url", ""))
+    from app.research_quality import control_for
+
+    item = None if control_for(task) else reviews().get(getattr(task, "url", ""))
     text = " ".join((task.title + "\n" + task.description).split())
     if item and hashlib.sha256(text.encode()).hexdigest() == item["source_hash"]:
         return item
@@ -27,9 +29,9 @@ def reviewed_context(task, research=None, project=None):
 
 
 def add_reviewed_skills(task, metadata, correction=None, research=None, project=None):
-    """Research suggestions remain inferred; curator skill edits take precedence."""
+    """Validated research suggestions remain inferred and carry half weight."""
     review = reviewed_context(task, research, project)
-    if not review or correction and "skills" in correction:
+    if not review:
         return metadata
     result = dict(metadata)
     result["skills"] = list(metadata.get("skills", []))

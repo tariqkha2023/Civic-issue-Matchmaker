@@ -1,6 +1,7 @@
 """In-app notifications and direct messages between accounts."""
 
-from typing import Annotated
+import time
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
@@ -8,13 +9,13 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.accounts import current_user
-from app.services import roles
-from app.store import Message, Notification, User, get_db
+from app.services import require_admin, roles
+from app.store import Message, Notification, SupportReply, SupportRequest, User, get_db
 
 router = APIRouter(prefix="/api")
 DB = Annotated[Session, Depends(get_db)]
 Actor = Annotated[User, Depends(current_user)]
-STAFF = {"maintainer", "administrator"}
+STAFF = {"administrator"}
 
 
 def notify(db: Session, user_id: int, title: str, body: str = "") -> None:
@@ -22,6 +23,7 @@ def notify(db: Session, user_id: int, title: str, body: str = "") -> None:
     from uuid import uuid4
 
     from app.events import deliver
+
     deliver(db, user_id, "event:" + uuid4().hex, title, body, "activity")
 
 
@@ -58,8 +60,13 @@ def unread_counts(db: Session, user: User):
         ),
         "messages": db.scalar(
             select(func.count())
-            .select_from(Message)
-            .where(Message.recipient_id == user.id, Message.read.is_(False))
+            .select_from(SupportRequest)
+            .where(
+                SupportRequest.admin_unread.is_(True)
+                if "administrator" in roles(db, user)
+                else (SupportRequest.user_id == user.id)
+                & SupportRequest.user_unread.is_(True)
+            )
         ),
     }
 
@@ -110,13 +117,9 @@ def partner_ids(db: Session, user: User) -> set[int]:
 
 @router.get("/messages/conversations")
 def conversations(user: Actor, db: DB):
-    """People you can message: past correspondents plus maintainers/admins."""
-    from app.store import AccountRole
-
-    staff = set(
-        db.scalars(select(AccountRole.user_id).where(AccountRole.role.in_(STAFF)))
-    )
-    ids = (partner_ids(db, user) | staff) - {user.id}
+    """Participant-only archive; never expose a staff directory."""
+    staff = set()
+    ids = partner_ids(db, user) - {user.id}
     out = []
     for other in db.scalars(select(User).where(User.id.in_(ids))) if ids else []:
         last = db.scalar(
@@ -157,9 +160,7 @@ def thread(other_id: int, user: Actor, db: DB):
     other = db.get(User, other_id)
     if not other or other.id == user.id:
         raise HTTPException(404, "Conversation not found.")
-    if other.id not in partner_ids(db, user) and not STAFF & (
-        set(roles(db, user)) | set(roles(db, other))
-    ):
+    if other.id not in partner_ids(db, user):
         raise HTTPException(403, "This conversation is not available.")
     db.execute(
         update(Message)
@@ -202,21 +203,135 @@ class MessageInput(BaseModel):
 
 @router.post("/messages", status_code=201)
 def send_message(body: MessageInput, user: Actor, db: DB):
-    recipient = db.get(User, body.recipient_id)
-    if not recipient or recipient.id == user.id:
-        raise HTTPException(404, "Recipient not found.")
-    # Prevents unsolicited volunteer-to-volunteer messages: reply, or write to staff.
-    allowed = (
-        bool(STAFF & set(roles(db, user)))
-        or bool(STAFF & set(roles(db, recipient)))
-        or recipient.id in partner_ids(db, user)
+    raise HTTPException(410, "Direct messages are archived. Use Contact Support.")
+
+
+class SupportInput(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("body")
+    @classmethod
+    def not_blank(cls, value):
+        if not value.strip():
+            raise ValueError("Write a message before sending")
+        return value.strip()
+
+
+class NewSupport(SupportInput):
+    subject: str = Field(min_length=1, max_length=160)
+
+    @field_validator("subject")
+    @classmethod
+    def subject_not_blank(cls, value):
+        if not value.strip():
+            raise ValueError("Enter a subject")
+        return value.strip()
+
+
+class SupportStatus(BaseModel):
+    status: Literal["open", "resolved"]
+
+
+def support_access(db, user, request_id):
+    row = db.scalar(
+        select(SupportRequest).where(SupportRequest.id == request_id).with_for_update()
     )
-    if not allowed:
-        raise HTTPException(
-            403,
-            "You can message maintainers, administrators, or people who wrote to you.",
+    admin = "administrator" in roles(db, user)
+    if row is None or (row.user_id != user.id and not admin):
+        raise HTTPException(404, "Support request not found.")
+    return row, admin
+
+
+def support_view(row, admin):
+    return {
+        "id": row.id,
+        "subject": row.subject,
+        "status": row.status,
+        "updated_at": row.updated_at,
+        "unread": row.admin_unread if admin else row.user_unread,
+    }
+
+
+@router.get("/support")
+def support_list(user: Actor, db: DB):
+    admin = "administrator" in roles(db, user)
+    statement = select(SupportRequest).order_by(
+        SupportRequest.updated_at.desc(), SupportRequest.id.desc()
+    )
+    if not admin:
+        statement = statement.where(SupportRequest.user_id == user.id)
+    return [support_view(row, admin) for row in db.scalars(statement)]
+
+
+@router.post("/support", status_code=201)
+def new_support(body: NewSupport, user: Actor, db: DB):
+    row = SupportRequest(user_id=user.id, subject=body.subject)
+    db.add(row)
+    db.flush()
+    db.add(
+        SupportReply(
+            request_id=row.id, sender_id=user.id, from_support=False, body=body.body
         )
-    message = Message(sender_id=user.id, recipient_id=recipient.id, body=body.body)
-    db.add(message)
+    )
     db.commit()
-    return message_view(message, user.id)
+    return support_view(row, False)
+
+
+@router.get("/support/{request_id}")
+def support_thread(request_id: int, user: Actor, db: DB):
+    row, admin = support_access(db, user, request_id)
+    if admin:
+        row.admin_unread = False
+    else:
+        row.user_unread = False
+    replies = list(
+        db.scalars(
+            select(SupportReply)
+            .where(SupportReply.request_id == row.id)
+            .order_by(SupportReply.id)
+        )
+    )
+    db.commit()
+    return {
+        **support_view(row, admin),
+        "messages": [
+            {
+                "id": r.id,
+                "body": r.body,
+                "created_at": r.created_at,
+                "sender": "Civic Issue Matchmaker Support"
+                if r.from_support
+                else "Contributor",
+                "mine": r.sender_id == user.id,
+            }
+            for r in replies
+        ],
+    }
+
+
+@router.post("/support/{request_id}/replies", status_code=201)
+def support_reply(request_id: int, body: SupportInput, user: Actor, db: DB):
+    row, admin = support_access(db, user, request_id)
+    db.add(
+        SupportReply(
+            request_id=row.id, sender_id=user.id, from_support=admin, body=body.body
+        )
+    )
+    row.updated_at = time.time()
+    row.status = "open"
+    row.user_unread = admin
+    row.admin_unread = not admin
+    if admin and row.user_id != user.id:
+        notify(db, row.user_id, "Support replied", row.subject)
+    db.commit()
+    return support_view(row, admin)
+
+
+@router.put("/support/{request_id}/status")
+def support_status(request_id: int, body: SupportStatus, user: Actor, db: DB):
+    require_admin(db, user)
+    row, _ = support_access(db, user, request_id)
+    row.status = body.status
+    row.updated_at = time.time()
+    db.commit()
+    return support_view(row, True)

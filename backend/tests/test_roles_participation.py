@@ -14,7 +14,6 @@ from app.services import change_participation
 from app.store import (
     AccountRole,
     ActiveClaim,
-    AuditEntry,
     MaintainerAccess,
     MetadataCorrection,
     ParticipationEvent,
@@ -65,108 +64,52 @@ def test_public_signup_cannot_grant_privileges(client):
     )
 
 
-def test_maintainer_scope_correction_preserves_source_and_matching(client, db_engine):
+
+@pytest.mark.parametrize("legacy_role", ["maintainer", "curator"])
+def test_legacy_roles_and_metadata_overrides_are_retired(client, db_engine, legacy_role):
     ids = seed(db_engine)
     user = register(client)
     with Session(db_engine) as db:
-        repo_id = db.get(Task, ids[0]).repository_id
-        original = dict(db.get(Task, ids[0]).metadata_fields)
-    grant(db_engine, user["id"], "maintainer")
-    body = {
-        "skills": ["Gardening"],
-        "topics": ["Environment"],
-        "difficulty": "Beginner",
-        "effort": 1,
-        "rationale": "Reviewed the issue requirements.",
-    }
-    assert client.get("/api/maintainer/tasks").json() == []
-    assert (
-        client.put(f"/api/maintainer/tasks/{ids[0]}/metadata", json=body).status_code
-        == 403
-    )
-    with Session(db_engine) as db:
-        db.add(MaintainerAccess(user_id=user["id"], repository_id=repo_id))
+        task = db.get(Task, ids[0])
+        repo_id = task.repository_id
+        original = dict(task.metadata_fields)
+        db.add(MetadataCorrection(task_id=task.id, fields={"skills": ["gardening"]}))
         db.commit()
-    assert len(client.get("/api/maintainer/tasks").json()) == 4
-    assert (
-        client.put(f"/api/maintainer/tasks/{ids[0]}/metadata", json=body).status_code
-        == 200
-    )
-    assert client.get("/api/recommendations?skill=gardening").json()["total"] == 1
-    assert client.get(f"/api/tasks/{ids[0]}").json()["metadata"]["skills"] == [
-        "gardening"
-    ]
-    assert client.get("/api/admin/users").status_code == 403
+    grant(db_engine, user["id"], legacy_role, repo_id)
+    assert client.get("/api/me").json()["roles"] == ["volunteer"]
+    assert client.get("/api/me").json()["maintained_repositories"] == []
+    for path in ["/api/maintainer/tasks", "/api/curator/issues", "/api/admin/users"]:
+        assert client.get(path).status_code == 403
+    path = f"/api/maintainer/tasks/{ids[0]}/metadata"
+    assert client.put(path, json={"skills": ["gardening"]}).status_code == 403
+    assert client.delete(path).status_code == 403
+    assert client.get(f"/api/tasks/{ids[0]}").json()["metadata"]["skills"] == original["skills"]
     with Session(db_engine) as db:
+        assert db.get(MetadataCorrection, ids[0]).fields == {"skills": ["gardening"]}
         assert db.get(Task, ids[0]).metadata_fields == original
-        assert db.get(MetadataCorrection, ids[0]).fields["skills"] == ["gardening"]
-        assert db.scalar(select(AuditEntry)).actor_id == user["id"]
 
 
-def test_admin_assignments_source_controls_and_last_admin(client, db_engine):
+def test_admin_access_role_controls_and_last_admin(client, db_engine):
     ids = seed(db_engine)
     admin = register(client, "admin@example.com")
     grant(db_engine, admin["id"], "administrator")
-    with TestClient(app) as other:
-        volunteer = register(other, "other@example.com")
-        with Session(db_engine) as db:
-            repo_id = db.get(Task, ids[0]).repository_id
-        body = {"roles": ["maintainer"], "repository_ids": [repo_id]}
-        assert (
-            client.put(
-                f"/api/admin/users/{volunteer['id']}/roles", json=body
-            ).status_code
-            == 200
-        )
-        assert "maintainer" in other.get("/api/me").json()["roles"]
-        assert other.get("/api/maintainer/tasks").status_code == 200
-        assert (
-            client.put(
-                f"/api/admin/users/{volunteer['id']}/roles",
-                json={"roles": [], "repository_ids": [repo_id]},
-            ).status_code
-            == 422
-        )
-        assert (
-            client.put(
-                f"/api/admin/users/{volunteer['id']}/roles",
-                json={"roles": ["maintainer"], "repository_ids": [999]},
-            ).status_code
-            == 422
-        )
-        assert (
-            client.put(
-                f"/api/admin/users/{admin['id']}/roles", json={"roles": []}
-            ).status_code
-            == 409
-        )
-        assert (
-            client.put(
-                f"/api/admin/repositories/{repo_id}", json={"enabled": False}
-            ).status_code
-            == 200
-        )
-        assert other.get("/api/recommendations").json()["total"] == 0
-        assert (
-            other.post(
-                f"/api/tasks/{ids[0]}/participation", json={"action": "claimed"}
-            ).status_code
-            == 409
-        )
-        assert (
-            client.put(
-                f"/api/admin/repositories/{repo_id}", json={"enabled": True}
-            ).status_code
-            == 200
-        )
-        assert len(client.get("/api/admin/audit").json()) == 3
-        assert (
-            client.put(
-                f"/api/admin/users/{volunteer['id']}/roles", json={"roles": []}
-            ).status_code
-            == 200
-        )
-        assert other.get("/api/maintainer/tasks").status_code == 403
+    other = TestClient(app)
+    volunteer = register(other, "other@example.com")
+    path = f"/api/admin/users/{volunteer['id']}/roles"
+    for body in [{"roles": ["maintainer"]}, {"roles": ["curator"]}, {"roles": [], "repository_ids": [1]}]:
+        assert client.put(path, json=body).status_code == 422
+    assert client.put(f"/api/admin/users/{admin['id']}/roles", json={"roles": []}).status_code == 409
+    assert client.get("/api/admin/users").status_code == 200
+    assert client.put(f"/api/maintainer/tasks/{ids[0]}/metadata", json={"skills": ["gardening"]}).status_code == 403
+    with Session(db_engine) as db:
+        repo_id = db.get(Task, ids[0]).repository_id
+    assert client.put(f"/api/admin/repositories/{repo_id}", json={"enabled": False}).status_code == 200
+    assert other.get("/api/recommendations").json()["total"] == 0
+    assert client.put(f"/api/admin/repositories/{repo_id}", json={"enabled": True}).status_code == 200
+    assert client.put(path, json={"roles": ["administrator"]}).status_code == 200
+    assert other.get("/api/admin/users").status_code == 200
+    assert client.put(path, json={"roles": []}).status_code == 200
+    assert other.get("/api/admin/users").status_code == 403
 
 
 def test_claims_release_completion_and_private_history(client, db_engine):
@@ -273,3 +216,22 @@ def test_concurrent_claims_have_only_one_winner(tmp_path):
         assert len(db.scalars(select(ActiveClaim)).all()) == 1
         assert len(db.scalars(select(ParticipationEvent)).all()) == 1
     engine.dispose()
+
+
+def test_retired_corrections_do_not_drive_sync_match_notifications(client, db_engine):
+    from test_github_scope import issue, repo, transport
+
+    from app.github_sync import sync_source
+    from app.store import Notification
+
+    user = register(client)
+    client.put("/api/me/profile", json={"name": "Contributor", "skills": ["gardening"], "interests": []})
+    with Session(db_engine) as db:
+        repository = repo(db)
+        sync_source(db, repository, transport=transport([[issue()]]))
+        task = db.scalar(select(Task))
+        db.add(MetadataCorrection(task_id=task.id, fields={"skills": ["gardening"]}))
+        db.commit()
+        sync_source(db, repository, transport=transport([[{**issue(), "body": "Updated source"}]]))
+        notifications = list(db.scalars(select(Notification).where(Notification.user_id == user["id"])))
+        assert [n.title for n in notifications] == ["Welcome to Civic Issue Matchmaker"]

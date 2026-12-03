@@ -89,7 +89,7 @@ def test_saved_research_search_scoring_and_curator_precedence(client, db_engine)
     with Session(db_engine) as db:
         task = db.get(Task, task_id)
         corrected = effective_metadata(task, correction={"skills": ["python"]})
-        assert corrected["skills"] == ["python"]
+        assert corrected["skills"] == item["metadata"]["skills"]
         task.description += " Updated requirement."
         db.commit()
     changed = client.get(f"/api/tasks/{task_id}").json()

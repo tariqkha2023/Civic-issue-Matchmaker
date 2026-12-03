@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.security import token_hash
 from app.services import roles
-from app.store import AuthEvent, LoginSession, MaintainerAccess, User, get_db
+from app.store import AuthEvent, LoginSession, User, get_db
 
 
 class Credentials(BaseModel):
@@ -45,7 +45,7 @@ class Profile(BaseModel):
     skills: list[str] = Field(default_factory=list, max_length=30)
     interests: list[str] = Field(default_factory=list, max_length=30)
     level: Literal["Beginner", "Intermediate", "Advanced"] = "Beginner"
-    difficulty: Literal["Beginner", "Intermediate", "Advanced"] = "Beginner"
+    difficulty: Literal["Beginner", "Intermediate", "Advanced"] | None = None
     hours: float = Field(default=0, ge=0, le=168)
     repositories: list[str] = Field(default_factory=list, max_length=30)
     github_username: str = Field(
@@ -92,13 +92,7 @@ def user_view(user, db):
         "email": user.email,
         "profile": user.profile,
         "roles": roles(db, user),
-        "maintained_repositories": list(
-            db.scalars(
-                select(MaintainerAccess.repository_id).where(
-                    MaintainerAccess.user_id == user.id
-                )
-            )
-        ),
+        "maintained_repositories": [],  # Retained response key for older clients.
     }
 
 

@@ -49,7 +49,7 @@ necessary, especially for contradictions and implied meaning.
 Skills always remain suggestions. They need issue-level quotations plus a skill
 name or supported activity pattern; a technology occurring only in project docs
 cannot become a task skill. New suggestions carry the existing inferred weight
-(0.5); source skills and curator corrections retain precedence. Experience, hours,
+(0.5); source skills retain precedence. Experience, hours,
 and readiness are not generated or added to scoring.
 
 ## Operator commands
@@ -135,4 +135,34 @@ tabs preserves filters and resets to page one. Arrow keys, Home and End select t
 Cards follow the reviewed examples: plain-language headline, original title,
 What this project does, Background, Motivation, Work described, Suggested skills,
 and Skills recorded in original metadata. The original-metadata section uses source
-skills rather than treating AI or curator additions as original issue metadata.
+skills rather than treating AI suggestions as original issue metadata.
+
+## Issue-specific civic causes (interpretation v2)
+
+Research responses now include up to three `causes`, each with a canonical name,
+explanation (`text`) and exact source citations. The same vocabulary and grounding
+checks are used by issue-text enrichment. An original-issue quote must support the
+cause; a project's mission or a README alone is insufficient. Unrecognized,
+unsupported, duplicate or plainly negated suggestions are excluded. Suggested causes
+remain AI inferences, not GitHub metadata. See [AI matching](AI_MATCHING.md) for
+filter controls, provenance, scoring, examples and limitations.
+
+Collection remains `context-research-v1`; synthesis now records
+`result_version` and `attempt_version` as `context-interpretation-v2` in the existing
+JSON record. No database migration or data rewrite is required. Existing v1 research
+remains readable while source/model/hash/expiry checks pass, but supplies no inferred
+causes. An unknown future result version is not served. A new explicit, budgeted
+interpretation run can reuse an unexpired v1 source bundle; it no longer skips an
+attempt made with the older prompt. Same-version attempts (including rejections)
+still skip until explicit refresh. Expired or changed sources must be collected first.
+Prompt/schema changes require a new interpretation version. Collection limits,
+leases, budget reservations and the absence of AI calls during browsing are unchanged.
+
+The hand-reviewed 20 examples retain precedence for displayed explanations/skills.
+They do not acquire invented cause suggestions. Current AI research can independently
+provide validated civic suggestions for those issues when explicitly selected for a
+research run. No real AI requests or bulk reprocessing were performed for this feature.
+
+## Administrator quarantine
+
+Flagging blocks all cached interpretation layers immediately. Requesting re-research does not call AI; it makes the issue eligible for an explicit bounded run. A validated replacement remains hidden until administrator restoration. See [roles, support, and research quality](ROLES_SUPPORT.md) for request IDs, version-specific approval, audit history, and compatibility.

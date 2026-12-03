@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Bookmark, Compass, UserRound, LogOut, FolderOpen,
-  History, Shield, Wrench, Bell, MessageSquare,
+  History, Shield, Bell, MessageSquare,
   Info, Users
 } from 'lucide-react';
 
@@ -15,7 +15,6 @@ import Account from './pages/Account';
 import Profile from './pages/Profile';
 import Auth from './pages/Auth';
 import Participation from './pages/Participation';
-import Maintainer from './pages/Maintainer';
 import Admin from './pages/Admin';
 import Notifications from './pages/Notifications';
 import Messages from './pages/Messages';
@@ -55,7 +54,7 @@ function AboutProject() {
             <li>Connect volunteers with civic technology projects.</li>
             <li>Recommend GitHub issues based on technical skills.</li>
             <li>Make open-source contribution opportunities easier to find.</li>
-            <li>Support collaboration between contributors and maintainers.</li>
+            <li>Help contributors discover opportunities in independent civic projects.</li>
             <li>Provide tools for project and user management.</li>
           </ul>
         </div>
@@ -232,7 +231,7 @@ function route() {
   const allowedPages = [
     'home', 'repository', 'saved', 'profile',
     'login', 'register', 'participation',
-    'maintainer', 'admin', 'notifications',
+    'admin', 'notifications',
     'messages', 'account', 'about', 'team'
   ];
 
@@ -313,8 +312,6 @@ export default function App() {
 
   const administrator = user?.roles.includes('administrator');
 
-  const maintainer =
-    administrator || user?.roles.includes('maintainer');
 
   // EXISTING ROLE-BASED NAVIGATION
   const nav = [
@@ -323,13 +320,10 @@ export default function App() {
     ['saved', Bookmark, 'Saved issues'],
     ['participation', History, 'My contributions'],
     ['notifications', Bell, 'Notifications'],
-    ['messages', MessageSquare, 'Messages'],
+    ['messages', MessageSquare, administrator ? 'Support inbox' : 'Contact Support'],
     ['profile', UserRound, 'My profile'],
     ['account', Shield, 'Account settings'],
 
-    ...(maintainer
-      ? [['maintainer', Wrench, 'Review metadata']]
-      : []),
 
     ...(administrator
       ? [['admin', Shield, 'Administration']]
@@ -379,8 +373,6 @@ export default function App() {
         <div className="sideLabel eyebrow">
           {administrator
             ? 'ADMINISTRATOR WORKSPACE'
-            : maintainer
-            ? 'CURATOR WORKSPACE'
             : user
             ? 'CONTRIBUTOR WORKSPACE'
             : 'CIVIC ISSUE MATCHMAKER'}
@@ -490,8 +482,6 @@ export default function App() {
                 <span className="roleBadge">
                   {administrator
                     ? 'Administrator'
-                    : maintainer
-                    ? 'Curator'
                     : 'Contributor'}
                 </span>
               </span>
@@ -625,22 +615,13 @@ export default function App() {
 
           ) : page === 'messages' ? (
             <Messages
+              administrator={administrator}
               onError={onError}
               onChanged={refreshUnread}
             />
 
           ) : page === 'participation' ? (
             <Participation onError={onError} />
-
-          ) : page === 'maintainer' ? (
-            maintainer ? (
-              <Maintainer onError={onError} />
-            ) : (
-              <section className="container">
-                <h1>Access restricted</h1>
-                <p>Maintainer access is required.</p>
-              </section>
-            )
 
           ) : page === 'admin' ? (
             administrator ? (

@@ -10,6 +10,7 @@ from test_snapshot import target as target
 from app.enrichment import (
     LEGACY_VERSION,
     MODEL,
+    PREVIOUS_VERSION,
     cached_fields,
     effective_metadata,
     fingerprint,
@@ -34,6 +35,7 @@ def interpretation():
         "objective": {"text": "Let people navigate the map using keys.", "source_quote": QUOTE},
         "activities": [{"text": "Repair focus movement.", "source_quote": "Fix focus movement."}],
         "concepts": [{"text": "accessible navigation", "basis": "inferred", "source_quote": QUOTE}],
+        "causes": [],
         "uncertainties": ["The affected component and acceptance criteria are not specified."],
     }
 
@@ -201,7 +203,7 @@ def test_bundled_current_snapshot_covers_open_issues_without_reprocessing():
         row = SimpleNamespace(model=cache.model, content_hash=cache.content_hash,
                               fields=cache.fields.model_dump(), updated_at=cache.updated_at)
         assert cached_fields(item, row, project_context(source.project.model_dump()))
-        assert row.content_hash == fingerprint(item, project_context(source.project.model_dump()))
+        assert row.content_hash == fingerprint(item, project_context(source.project.model_dump()), version=PREVIOUS_VERSION)
 
 
 def test_explicit_job_upgrades_legacy_once_and_caches_structured_result(db_engine, monkeypatch):

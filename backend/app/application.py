@@ -1,6 +1,5 @@
 """Application services: validated requests coordinating role and domain services."""
 
-import time
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,15 +11,12 @@ from app.accounts import Profile, current_user, user_view
 from app.projects import settings
 from app.services import (
     assign_roles,
-    can_maintain,
     change_participation,
-    correct_metadata,
     require_admin,
 )
 from app.store import (
     ActiveClaim,
     AuditEntry,
-    IssueInfo,
     ParticipationEvent,
     Repository,
     Task,
@@ -98,49 +94,12 @@ class MetadataInput(BaseModel):
 
 @router.get("/maintainer/tasks")
 def maintainer_tasks(user: Actor, db: DB):
-    from app.services import roles
-
-    if not set(roles(db, user)) & {"maintainer", "administrator"}:
-        raise HTTPException(403, "Maintainer access required.")
-    return [
-        task_view(task, repo, profile=user.profile, db=db, user=user)
-        for task, repo in db.execute(
-            select(Task, Repository).join(Repository).order_by(Task.id.desc())
-        )
-        if can_maintain(db, user, repo.id)
-    ]
+    raise HTTPException(403, "Metadata review has been retired.")
 
 
 @router.put("/maintainer/tasks/{task_id}/metadata")
 def metadata(task_id: int, body: MetadataInput, user: Actor, db: DB):
-    task = db.get(Task, task_id)
-    if task and not can_maintain(db, user, task.repository_id):
-        raise HTTPException(403, "Curator access required for this repository.")
-    if task:
-        info = db.get(IssueInfo, task_id)
-        if (
-            info
-            and body.expected_source_updated_at is not None
-            and body.expected_source_updated_at != info.fields.get("updated_at")
-        ):
-            raise HTTPException(
-                409, "The source changed. Review its current content first."
-            )
-        if (
-            db.get(Repository, task.repository_id).source == "github"
-            and not body.rationale.strip()
-        ):
-            raise HTTPException(422, "Explain the evidence for your correction.")
-    fields = body.model_dump(exclude={"expected_source_updated_at"})
-    fields.update(needs_review=False, reviewed_at=time.time())
-    task = correct_metadata(db, user, task_id, fields)
-    return task_view(
-        task,
-        db.get(Repository, task.repository_id),
-        profile=user.profile,
-        db=db,
-        user=user,
-    )
+    raise HTTPException(403, "Manual issue metadata editing is no longer available.")
 
 
 @router.get("/admin/users")
@@ -150,7 +109,7 @@ def users(user: Actor, db: DB):
 
 
 class RoleInput(BaseModel):
-    roles: list[Literal["maintainer", "administrator"]] = Field(
+    roles: list[Literal["administrator"]] = Field(
         default_factory=list, max_length=2
     )
     repository_ids: list[int] = Field(default_factory=list, max_length=100)

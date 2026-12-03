@@ -58,7 +58,7 @@ def test_cache_invalidation_and_curator_precedence(db_engine):
         assert effective_metadata(task, row)["ai_model"] == MODEL
         assert effective_metadata(task, row, {"skills": ["documentation"]})[
             "skills"
-        ] == ["documentation"]
+        ] == ["python"]
         task.description += " Updated source requirements."
         assert cached_fields(task, row) == {}
         assert "ai_model" not in effective_metadata(task, row)
@@ -163,7 +163,7 @@ def test_ai_metadata_used_by_discovery_and_invalidated_on_edit(client, db_engine
     assert result["items"][0]["id"] == ids[3]
     assert result["items"][0]["score"] == 100
     assert result["items"][0]["coverage"] == 80
-    assert result["items"][0]["score_version"] == "skills-interests-v5"
+    assert result["items"][0]["score_version"] == "skills-interests-v6"
     assert "AI enriched" in result["items"][0]["metadata_origin"]
     assert client.get("/api/recommendations?q=accessibility").json()["total"] == 1
     with Session(db_engine) as db:
@@ -302,7 +302,7 @@ def test_revised_prompt_keeps_inferred_skills_and_curator_overrides_them(db_engi
         )
         assert effective_metadata(task, row)["skill_weights"]["javascript"] == 0.5
         corrected = effective_metadata(task, row, {"skills": ["javascript"]})
-        assert corrected["skill_weights"]["javascript"] == 1
+        assert corrected["skill_weights"]["javascript"] == 0.5
         # Missing quotations affect provenance, not whether the skill survives.
         payload["skills"][0]["basis"] = "explicit"
         assert (

@@ -8,7 +8,10 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.civic_causes import CAUSE_PROMPT, canonical, supported
+
 VERSION = "context-research-v1"
+RESULT_VERSION = "context-interpretation-v2"
 MAX_AGE = 30 * 86400
 
 
@@ -35,6 +38,7 @@ class ResearchResult(BaseModel):
     motivation: Explanation | None
     work: Explanation | None
     skills: list[SuggestedSkill] = Field(max_length=6)
+    causes: list[SuggestedSkill] = Field(default_factory=list, max_length=3)
     uncertainties: list[Annotated[str, Field(min_length=1, max_length=500)]] = Field(
         max_length=8
     )
@@ -88,14 +92,25 @@ def validate_result(raw, bundle):
         ]:
             accepted.append(skill)
     result.skills = accepted
+    causes = {}
+    for cause in result.causes:
+        for c in cause.citations:
+            if c.quote not in sources.get(c.source, ""):
+                raise ValueError("Civic cause citation is absent from collected evidence")
+        quotes = " ".join(c.quote for c in cause.citations if c.source == issue)
+        cause.name = canonical(cause.name)
+        if supported(cause.name, quotes):
+            causes.setdefault(cause.name, cause)
+    result.causes = list(causes.values())
     return result.model_dump()
 
 
-def current_research(task, row, project):
+def current_research(task, row, project, *, bypass_suppression=False):
     """Never fetch or run inference while serving a result."""
     from app.enrichment import MODEL
+    from app.research_quality import allowed
 
-    if row is None:
+    if row is None or (not bypass_suppression and not allowed(task, row)):
         return None
     data = row.fields
     try:
@@ -108,7 +123,13 @@ def current_research(task, row, project):
             or data.get("result_hash") != digest(bundle)
         ):
             return None
-        return validate_result(data["result"], bundle)
+        version = data.get("result_version")
+        if version not in (None, RESULT_VERSION):
+            return None
+        raw = dict(data["result"])
+        if version is None:
+            raw.pop("causes", None)  # v1 explanations survive; no retroactive inference.
+        return validate_result(raw, bundle)
     except (KeyError, TypeError, ValueError):
         return None
 
@@ -126,7 +147,7 @@ def research_review(task, row, project):
         "background": text("background"),
         "purpose": text("motivation"),
         "work": text("work"),
-        "project": project.get("mission", ""),
+        "project": project.get("mission") or "",
         "project_url": task.url.split("/issues/")[0],
         "uncertainty": " ".join(result["uncertainties"]),
         "review_notes": " ".join(row.fields["bundle"].get("limitations", [])),
@@ -139,6 +160,7 @@ def research_review(task, row, project):
                     result["motivation"],
                     result["work"],
                     *result["skills"],
+                    *result["causes"],
                 ]
                 if item
                 for c in item["citations"]
@@ -175,4 +197,4 @@ Never infer a specific technology simply because the project uses it. Skills are
 suggestions, not verified requirements. Do not estimate hours, experience or readiness.
 Use null for unsupported fields. State missing context and conflicting evidence explicitly.
 Respect collection limitations. Do not claim all documentation or discussion was read.
-"""
+""" + "\nReturn causes as objects with name, text (explanation), and citations. " + CAUSE_PROMPT

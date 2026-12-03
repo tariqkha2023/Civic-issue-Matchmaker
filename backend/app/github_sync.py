@@ -384,10 +384,7 @@ def publish(db, repo, row, config):
         if changed and correction:
             correction.fields = {**correction.fields, "needs_review": True}
         if notify_match and task.status == "open":
-            effective = {
-                **task.metadata_fields,
-                **(correction.fields if correction else {}),
-            }
+            effective = dict(task.metadata_fields)  # Retired overrides never affect notifications.
             for user in users:
                 pref = pref_rows.get(user.id, {})
                 if not pref.get("new_matches", True):

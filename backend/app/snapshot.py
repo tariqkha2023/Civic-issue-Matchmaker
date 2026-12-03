@@ -17,12 +17,14 @@ from sqlalchemy.orm import Session
 from app.enrichment import (
     LEGACY_VERSION,
     MODEL,
+    PREVIOUS_VERSION,
     VERSION,
     cache_matches,
     cached_fields,
     project_context,
 )
 from app.enrichment_prompt import (
+    PREVIOUS_SYSTEM_PROMPT,
     PROMPT_VERSION,
     SYSTEM_PROMPT,
     GroundedText,
@@ -169,6 +171,7 @@ class Snapshot(PublicModel):
     def check_versions(self):
         if (self.extraction_version, self.model, self.prompt_version, self.system_prompt) not in {
             (VERSION, MODEL, PROMPT_VERSION, SYSTEM_PROMPT),
+            (PREVIOUS_VERSION, MODEL, "issue-interpretation-v3", PREVIOUS_SYSTEM_PROMPT),
             (LEGACY_VERSION, MODEL, LEGACY_PROMPT_VERSION, LEGACY_SYSTEM_PROMPT),
         }:
             raise ValueError("Snapshot requires its matching extraction code/prompt version")

@@ -11,7 +11,6 @@ from app.store import (
     ActiveClaim,
     AuditEntry,
     MaintainerAccess,
-    MetadataCorrection,
     ParticipationEvent,
     Repository,
     Task,
@@ -23,7 +22,7 @@ def roles(db, user):
     return [
         "volunteer",
         *sorted(
-            db.scalars(select(AccountRole.role).where(AccountRole.user_id == user.id))
+            db.scalars(select(AccountRole.role).where((AccountRole.user_id == user.id) & (AccountRole.role == "administrator")))
         ),
     ]
 
@@ -34,16 +33,11 @@ def require_admin(db, user):
 
 
 def can_maintain(db, user, repository_id):
-    assigned = (
-        "maintainer" in roles(db, user)
-        and db.get(MaintainerAccess, (user.id, repository_id)) is not None
-    )
-    return "administrator" in roles(db, user) or assigned
+    return False  # Legacy metadata-editing privileges are retired.
 
 
 def effective_metadata(db, task):
-    correction = db.get(MetadataCorrection, task.id)
-    return {**task.metadata_fields, **(correction.fields if correction else {})}
+    return dict(task.metadata_fields)
 
 
 def participation(db, user, task):
@@ -112,31 +106,13 @@ def change_participation(db, user, task_id, action):
 
 
 def correct_metadata(db, user, task_id, fields):
-    task = db.get(Task, task_id)
-    if not task:
-        raise HTTPException(404, "Task not found.")
-    if not can_maintain(db, user, task.repository_id):
-        raise HTTPException(403, "You may only manage your assigned repositories.")
-    previous = effective_metadata(db, task)
-    correction = db.get(MetadataCorrection, task_id)
-    if correction:
-        correction.fields = fields
-    else:
-        db.add(MetadataCorrection(task_id=task_id, fields=fields))
-    db.add(
-        AuditEntry(
-            actor_id=user.id,
-            action="metadata.corrected",
-            target=f"task:{task_id}",
-            details={"before": previous, "after": {**task.metadata_fields, **fields}},
-        )
-    )
-    db.commit()
-    return task
+    raise HTTPException(403, "Manual issue metadata editing is no longer available.")
 
 
 def assign_roles(db, actor, user_id, granted, repository_ids, commit=True):
     require_admin(db, actor)
+    if set(granted) - {"administrator"} or repository_ids:
+        raise HTTPException(422, "Only administrator privileges can be assigned.")
     # Serialize role changes so concurrent requests cannot remove the last admin.
     from sqlalchemy import update
 
@@ -160,20 +136,10 @@ def assign_roles(db, actor, user_id, granted, repository_ids, commit=True):
         ).all()
         if len(admins) <= 1:
             raise HTTPException(409, "Keep at least one administrator account.")
-    if repository_ids and "maintainer" not in granted:
-        raise HTTPException(422, "Repository assignments require the maintainer role.")
-    if any(db.get(Repository, rid) is None for rid in repository_ids):
-        raise HTTPException(422, "Unknown repository assignment.")
     before = roles(db, target)
     db.execute(delete(AccountRole).where(AccountRole.user_id == user_id))
     db.execute(delete(MaintainerAccess).where(MaintainerAccess.user_id == user_id))
     db.add_all([AccountRole(user_id=user_id, role=r) for r in set(granted)])
-    db.add_all(
-        [
-            MaintainerAccess(user_id=user_id, repository_id=r)
-            for r in set(repository_ids)
-        ]
-    )
     db.add(
         AuditEntry(
             actor_id=actor.id,

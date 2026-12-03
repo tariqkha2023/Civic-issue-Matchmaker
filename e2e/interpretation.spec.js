@@ -1,5 +1,46 @@
 import { test, expect } from './fixtures.js';
 
+for (const existing of [false, true]) {
+  test(`profile keeps optional preferences and hides retired fields (${existing ? 'saved' : 'missing'} difficulty)`, async ({ page }, info) => {
+    let profile = {name: 'Profile Tester', skills: ['python'], interests: ['accessibility'], repositories: [], ...(existing ? {difficulty: 'Advanced', level: 'Intermediate', hours: 7.5} : {})};
+    let submitted;
+    await page.route('**/api/**', async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/me/profile') {
+        submitted = route.request().postDataJSON();
+        profile = submitted;
+        return route.fulfill({json: {id: 1, roles: ['contributor'], profile}});
+      }
+      return route.fulfill({json: ({'/api/me': {id: 1, roles: ['contributor'], profile}, '/api/me/unread': {notifications: 0, messages: 0}})[path] ?? {}});
+    });
+    await page.goto('/#/profile');
+    await expect(page.getByLabel('Experience level', {exact: true})).toHaveCount(0);
+    await expect(page.getByLabel('Weekly availability (hours)', {exact: true})).toHaveCount(0);
+    const difficulty = page.getByRole('combobox', {name: 'Preferred difficulty (optional)', exact: true});
+    await expect(difficulty).toHaveValue(existing ? 'Advanced' : '');
+    await expect(difficulty.locator('option')).toHaveText(['Any difficulty', 'Beginner', 'Intermediate', 'Advanced']);
+    await page.getByLabel('Display name', {exact: true}).fill('Updated Tester');
+    await page.getByRole('button', {name: 'Save profile', exact: true}).click();
+    await expect(page.getByRole('status')).toContainText('Profile saved');
+    expect(submitted.difficulty).toBe(existing ? 'Advanced' : null);
+    if (existing) {
+      expect(submitted.level).toBe('Intermediate');
+      expect(submitted.hours).toBe(7.5);
+    }
+    await page.reload();
+    await expect(difficulty).toHaveValue(existing ? 'Advanced' : '');
+    await difficulty.selectOption('Intermediate');
+    await page.getByRole('button', {name: 'Save profile', exact: true}).click();
+    await expect(page.getByRole('status')).toContainText('Profile saved');
+    expect(submitted.difficulty).toBe('Intermediate');
+    await difficulty.selectOption('');
+    await page.getByRole('button', {name: 'Save profile', exact: true}).click();
+    await expect(page.getByRole('status')).toContainText('Profile saved');
+    expect(submitted.difficulty).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(info.project.use.viewport.width);
+  });
+}
+
 // Offline API fixtures: these tests never need a database or an AI service.
 test('cached interpretation and original-only issues remain understandable and accessible', async ({ page }, info) => {
   const quote = 'The map cannot be used with a keyboard. Fix focus movement.';
@@ -107,10 +148,10 @@ test('main discovery combines saved context, suggested skills and the signed-in 
   await page.getByLabel('Search', { exact: true }).fill('frontend');
   await expect(page.getByText('1 matching issues', { exact: true })).toBeVisible();
   const filtered = page.waitForResponse(r => r.url().includes('/api/recommendations?') && new URL(r.url()).searchParams.get('include_suggested') === 'false');
-  await page.getByLabel('Include suggested skills and inferred concepts in search').uncheck();
+  await page.getByLabel('Include suggested skills, civic causes, and inferred concepts in search').uncheck();
   await filtered;
   await expect(page.getByRole('heading', { name: 'No issues found' })).toBeVisible();
-  await page.getByLabel('Include suggested skills and inferred concepts in search').check();
+  await page.getByLabel('Include suggested skills, civic causes, and inferred concepts in search').check();
   await expect(page.getByRole('heading', { name: item.reviewed_context.summary, exact: true })).toBeVisible();
   await page.getByRole('button', { name: item.reviewed_context.summary, exact: true }).click();
   await expect(page.getByRole('heading', { name: item.reviewed_context.summary, exact: true })).toBeFocused();
@@ -123,8 +164,11 @@ test('researched background and citations appear in the actual Discover card', a
     id: 905, title: 'Improve transit routing', description: 'Fix keyboard navigation through the controls.',
     repository: 'civic/transit', project: { name: 'Transit planner' }, status: 'open',
     url: 'https://github.com/civic/transit/issues/5', source_enabled: true,
-    metadata: { skills: ['accessibility'], topics: [], skill_weights: { accessibility: 0.5 } },
-    labels: [], explanations: [], score: 100,
+    metadata: { skills: ['accessibility'], topics: ['transportation', 'accessibility'], skill_weights: { accessibility: 0.5 }, civic_causes: [
+      {name: 'transportation', origin: 'project', active: true, weight: 1},
+      {name: 'accessibility', origin: 'ai_inferred', active: true, weight: 0.5, explanation: 'Keyboard navigation supports people who cannot use a mouse.', citations: [{source: 'https://github.com/civic/transit/issues/5', quote: 'Fix keyboard navigation through the controls.'}]},
+    ] },
+    labels: [], explanations: ['Civic interests: 5 of 20 points; matched accessibility. Each distinct cause counts once; source/project/curator causes carry weight 1, AI suggestions 0.5.'], score: 85,
     reviewed_context: {
       kind: 'ai_research', summary: 'Make the controls work with a keyboard.',
       background: 'Residents use this software to find accessible bus journeys.',
@@ -146,6 +190,17 @@ test('researched background and citations appear in the actual Discover card', a
   await expect(page.getByText(item.reviewed_context.background, { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Task overview' }).getByRole('heading')).toHaveText(['What this project does', 'Background', 'Motivation', 'Work described']);
   await expect(page.getByRole('heading', { name: 'Research evidence' })).not.toBeVisible();
+  await expect(page.locator('.issueFacts')).toContainText('Project civic cause');
+  await expect(page.locator('.issueFacts')).toContainText('AI-suggested civic cause');
+  await expect(page.getByText('85/100 match score', {exact: true})).toBeVisible();
+  const causes = page.getByText('Civic cause sources and evidence', {exact: true});
+  await causes.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Keyboard navigation supports people who cannot use a mouse.', {exact: true})).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Cause source', exact: true})).toHaveAttribute('href', item.url);
+  const scoring = page.getByRole('region', {name: 'Match score', exact: true});
+  await scoring.getByText('What this match is based on', {exact: true}).click();
+  await expect(scoring.getByText(/Civic interests: 5 of 20 points/)).toBeVisible();
   await page.getByText('Match details and source metadata', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Research evidence' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Source', exact: true })).toHaveAttribute('href', source);

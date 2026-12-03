@@ -2,6 +2,8 @@
 
 import re
 
+from app.civic_causes import canonical, topic_names
+
 SYNONYMS = [
     ["login", "signin", "authentication"],
     ["frontend", "frontend development"],
@@ -45,6 +47,13 @@ def skill_matches(value, selected):
     )
 
 
+def cause_matches(value, selected):
+    """Match all query words within one classified cause, preserving aliases."""
+    value = normalize(canonical(normalize(value)))
+    terms = normalize(canonical(normalize(selected))).split()
+    return bool(terms) and all(contains(value, term, expand=False) for term in terms)
+
+
 def search_result(task, meta, query, include_suggested=True, review=None, project=None):
     terms = normalize(query).split()
     if query.strip() and not terms:
@@ -72,6 +81,9 @@ def search_result(task, meta, query, include_suggested=True, review=None, projec
     if include_suggested:
         text += " " + " ".join(meta.get("skills", []))
         levels.append(("suggested_skill", text))
+        text += " " + " ".join(t for t in meta.get("topics", [])
+                                 if meta.get("topic_weights", {}).get(t, 1) < 1)
+        levels.append(("suggested_cause", text))
         text += " " + " ".join(
             item["text"]
             for item in info.get("concepts", [])
@@ -82,7 +94,7 @@ def search_result(task, meta, query, include_suggested=True, review=None, projec
     text += " " + " ".join(
         [
             project.get("mission", ""),
-            *meta.get("topics", []),
+            *topic_names(meta, False),
             review["background"] if review else "",
             review["project"] if review else "",
         ]

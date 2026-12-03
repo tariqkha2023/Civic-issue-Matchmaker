@@ -1,7 +1,7 @@
 """Explicit, budget-limited OpenRouter enrichment of public issue text only.
 
 No API calls occur during discovery. Cached results survive restarts and work
-without a key. Curator corrections and explicit source labels take precedence.
+without a key. Original source metadata remains authoritative.
 """
 
 import argparse
@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.civic_causes import canonical, classify, supported
 from app.enrichment_prompt import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
@@ -39,6 +40,7 @@ from app.store import (
 MODEL = "deepseek/deepseek-v3.2"
 VERSION = PROMPT_VERSION + "-production-v1"
 LEGACY_VERSION = LEGACY_PROMPT_VERSION + "-production-v1"
+PREVIOUS_VERSION = "issue-interpretation-v3-production-v1"
 MAX_OUTPUT_TOKENS = 3000
 INPUT_CEILING = 0.35
 OUTPUT_CEILING = 0.60
@@ -85,6 +87,7 @@ def cache_matches(task, row, project=None):
     return bool(row and row.model == MODEL and row.content_hash in {
         fingerprint(task, project),
         fingerprint(task, project, version=LEGACY_VERSION),
+        fingerprint(task, project, version=PREVIOUS_VERSION),
     })
 
 
@@ -93,16 +96,24 @@ def cached_fields(task, row, project=None):
         return {}
     if row.content_hash == fingerprint(task, project):
         return row.fields
-    # Only this explicitly supported old version survives an upgrade. Source or
-    # project edits still invalidate it; the explicit job upgrades its old hash.
+    if row.content_hash == fingerprint(task, project, version=PREVIOUS_VERSION):
+        fields = dict(row.fields)
+        if fields.get("interpretation"):
+            fields["interpretation"] = {k: v for k, v in fields["interpretation"].items() if k != "causes"}
+        return fields
+    # The older requirements-only version retains its skills. Source or project
+    # edits still invalidate it; the explicit job upgrades its old hash.
     if row.content_hash == fingerprint(task, project, version=LEGACY_VERSION):
         return {k: v for k, v in row.fields.items() if k != "interpretation"}
     return {}
 
 
 def effective_metadata(task, enrichment=None, correction=None, project=None, research=None):
+    from app.research_quality import control_for
+
+    correction = None  # Historical overrides remain stored, but no longer apply.
     meta = dict(task.metadata_fields)
-    fields = cached_fields(task, enrichment, project)
+    fields = {} if control_for(task) else cached_fields(task, enrichment, project)
     if fields and fields.get("status") != "rejected":
         meta["skills"] = sorted(set(meta.get("skills", [])) | set(fields["skills"]))
         if not meta.get("difficulty") and fields.get("difficulty"):
@@ -123,11 +134,21 @@ def effective_metadata(task, enrichment=None, correction=None, project=None, res
                 )
             except ValueError:
                 pass  # A malformed historical cache must not break browsing.
-    meta.update(correction or {})
-    if correction and "skills" in correction:
-        meta["skill_weights"] = {skill: 1.0 for skill in correction["skills"]}
     from app.discovery_context import add_reviewed_skills
+    from app.research_schema import current_research
 
+    suggestions = [
+        {"name": c["name"], "explanation": c["text"],
+         "citations": [{"source": task.url, "quote": c["source_quote"]}]}
+        for c in (meta.get("interpretation") or {}).get("causes", [])
+    ]
+    result = current_research(task, research, project or {})
+    if result:
+        suggestions = [
+            {"name": c["name"], "explanation": c["text"], "citations": c["citations"]}
+            for c in result["causes"]
+        ] + suggestions
+    meta = classify(task, meta, project, correction, suggestions)
     return add_reviewed_skills(task, meta, correction, research, project)
 
 
@@ -218,13 +239,19 @@ def validate_extraction(task, raw, *, check_evidence=True):
 def validate_interpretation(task, raw):
     result = IssueInterpretation.model_validate(raw)
     source = public_text(task)
-    items = [result.summary, result.objective, *result.activities, *result.concepts]
+    items = [result.summary, result.objective, *result.activities, *result.concepts, *result.causes]
     for item in items:
         if item is not None and item.source_quote not in source:
             raise ValueError("Interpretation quotation is absent from the issue")
     for concept in result.concepts:
         if concept.text.casefold() not in concept.source_quote.casefold():
             concept.basis = "inferred"
+    causes = {}
+    for cause in result.causes:
+        cause.name = canonical(cause.name)
+        if supported(cause.name, cause.source_quote):
+            causes.setdefault(cause.name, cause)
+    result.causes = list(causes.values())
     if any(not s.strip() or len(s) > 500 for s in result.uncertainties):
         raise ValueError("Invalid uncertainty statement")
     return result.model_dump()

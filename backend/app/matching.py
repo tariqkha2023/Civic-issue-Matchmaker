@@ -2,6 +2,8 @@
 
 import re
 
+from app.civic_causes import canonical
+
 SKILLS = [
     "python",
     "react",
@@ -25,7 +27,7 @@ SKILLS = [
     "postgresql",
     "fastapi",
 ]
-SCORE_VERSION = "skills-interests-v5"
+SCORE_VERSION = "skills-interests-v6"
 LEVELS = ["Beginner", "Intermediate", "Advanced"]
 
 
@@ -78,7 +80,7 @@ def score(profile, metadata, repository, history=None):
             "Topic or repository preference alone does not establish technical fit.",
         ]
     skills = {s.lower() for s in profile.get("skills", [])}
-    interests = {s.lower() for s in profile.get("interests", [])}
+    interests = {canonical(s) for s in profile.get("interests", [])}
     required = set(metadata["skills"])
     if required:
         weights = {s: metadata.get("skill_weights", {}).get(s, 1.0) for s in required}
@@ -93,16 +95,22 @@ def score(profile, metadata, repository, history=None):
         )
     inferred = [s for s in required if metadata.get("skill_weights", {}).get(s, 1) < 1]
     if metadata["topics"] and interests:
-        fit = len(interests & {s.lower() for s in metadata["topics"]}) / len(
-            metadata["topics"]
-        )
+        topics = {}
+        for name in metadata["topics"]:
+            key = canonical(name)
+            topics[key] = max(topics.get(key, 0), metadata.get("topic_weights", {}).get(name, 1))
+        matched_topics = interests & topics.keys()
+        fit = sum(topics[t] for t in matched_topics) / len(topics)
+        # Unlike skills (relative task requirements), causes express evidence of
+        # relevance. An inferred-only civic match cannot receive full credit.
+        contribution = round(20 * fit, 1)
         factors.append(
             (
                 0.20,
                 fit,
-                "Interests align with this topic."
-                if fit
-                else "This topic is outside your listed interests.",
+                f"Civic interests: {contribution:g} of 20 points; matched "
+                + (", ".join(sorted(matched_topics)) or "none")
+                + ". Each distinct cause counts once; source/project causes carry weight 1, AI suggestions 0.5.",
             )
         )
     if repository.lower() in profile.get("repositories", []):
@@ -119,7 +127,7 @@ def score(profile, metadata, repository, history=None):
     )
     if inferred:
         explanations.append(
-            "AI-inferred skills carry half the evidence weight of stated or curator-reviewed skills: "
+            "AI-inferred skills carry half the evidence weight of stated skills: "
             + ", ".join(sorted(inferred))
             + "."
         )
@@ -142,7 +150,7 @@ def score(profile, metadata, repository, history=None):
         explanations.extend(
             [
                 "Missing task metadata limits confidence in this recommendation.",
-                "Only source, validated AI, or curator-supplied requirements contribute to the score.",
+                "Only source or validated AI requirements contribute to the score.",
             ][: 2 - len(explanations)]
         )
     return result, explanations
