@@ -94,7 +94,8 @@ def test_flag_suppresses_all_cached_paths_search_causes_scoring_and_saved(
     tid, vol = setup(client, db_engine)
     path = f"/api/admin/research-quality/{tid}"
     before = vol.get(f"/api/tasks/{tid}").json()
-    assert before["reviewed_context"] and before["metadata"]["ai_evidence"]
+    assert before["reviewed_context"]
+    assert "ai_evidence" not in before["metadata"]
     assert "accessibility" in before["metadata"]["topics"]
     vol.put(f"/api/me/saved/{tid}")
     # A saved sample would otherwise override contextual research after a flag.

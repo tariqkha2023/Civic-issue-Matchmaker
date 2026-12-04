@@ -76,7 +76,7 @@ def discover(
         )
         review = reviewed_context(task, context.get("research", {}).get(task.id),
                                   project_context(context["projects"][repo.id]) if repo.id in context["projects"] else {})
-        if researched_only and not (review and (review.get("background") or "").strip()):
+        if researched_only and review is None:
             continue
         match = search_result(
             task,

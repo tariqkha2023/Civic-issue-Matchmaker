@@ -14,7 +14,7 @@ This implementation is part of the application backend and real Discover API.
 It does not create a separate preview or sample search page. Administration's
 **Context research coverage** panel and administrator-only `GET /api/admin/research`
 report current coverage, pending interpretation and the latest job's audit record.
-The existing issue-text enrichment panel remains independent.
+The archived basic-enrichment panel retains historical counts only. Basic enrichment processing is retired.
 
 ## Data flow
 
@@ -33,7 +33,7 @@ The existing issue-text enrichment panel remains independent.
    context tier. Unknowns and provenance are not searchable facts. Citation quotes
    and collection limitations remain in expandable details.
 
-The original 20 human-researched explanations retain priority. Existing enrichment
+The original 20 saved researched explanations remain available when no contextual result exists. Once a contextual result exists, its validity and suppression checks govern that issue; stale or suppressed results cannot revive a saved explanation. Existing enrichment
 records, original issue text and user data are preserved. Three additive tables store
 research documents, issue bundles/results and run history:
 `research_documents`, `issue_research`, `research_runs`. No existing table is replaced.
@@ -91,7 +91,7 @@ prevents concurrent research jobs. Account spending limits remain a useful extra
 Bundles expire after 30 days, measured from their oldest collected source. Source
 text, labels, project metadata or research-version changes invalidate a bundle.
 Results also require an exact bundle hash and the current model. Reading stale or
-malformed research falls back to existing enrichment/source text without network work.
+malformed research falls back to original source text without network work. Basic enrichment is never a fallback for explanations, search, filters or match scoring.
 Collection does not automatically retry fresh bundles; interpretation skips already
 attempted current bundles, including schema rejections. To explicitly refresh sources
 and retry, run `collect --refresh` for the selected IDs, then `interpret` with a budget.
@@ -127,8 +127,7 @@ providers; they demonstrate integration and safeguards, not actual AI quality.
 
 **All results** retains the usual eligibility, filters and pagination. **Researched
 results** applies `researched_only=true` before pagination and totals, requiring a
-nonempty, source-current background from saved project research or validated cached
-AI research. Collected sources without an interpretation do not qualify. Search,
+source-current saved project research or validated cached AI research. Partial research can qualify without a background section. Collected sources without an interpretation do not qualify. Search,
 project/skill/cause/status filters and scores work identically in both tabs; switching
 tabs preserves filters and resets to page one. Arrow keys, Home and End select tabs.
 
@@ -166,3 +165,17 @@ research run. No real AI requests or bulk reprocessing were performed for this f
 ## Administrator quarantine
 
 Flagging blocks all cached interpretation layers immediately. Requesting re-research does not call AI; it makes the issue eligible for an explicit bounded run. A validated replacement remains hidden until administrator restoration. See [roles, support, and research quality](ROLES_SUPPORT.md) for request IDs, version-specific approval, audit history, and compatibility.
+
+## Context-only explanations (December 2026)
+
+The `context-interpretation-v3` prompt and validator require an explanation to cite additional collected evidence beyond the original issue. Merely collecting documents while paraphrasing only the issue does not qualify. Exact quotations and original-issue support for task claims remain mandatory. This validates evidence use, not semantic correctness; administrator flagging remains available.
+
+Previous v2 and legacy contextual results are revalidated on read under this rule without rewriting stored records. Valid results remain usable; invalid or expired results are hidden. Bundles are preserved, and no upgrade triggers an automatic AI request. An explicit interpretation run can use the new prompt/version.
+
+Cards show only available researched sections. Without research, they show original information, “AI-researched context: Not available,” and the GitHub link. Source labels and project causes remain distinct from researched suggestions. The 80% skills / 20% civic-interest formula and inferred weight of 0.5 are unchanged; removing unsupported basic enrichment can change an individual score or leave insufficient information.
+
+### Compact contributor cards
+
+Discover displays validated research background under “What this project does”; it does not use the configured mission or the historical `review.project` value. Without a researched background, the section is omitted. Other available researched sections and expandable source citations remain accessible.
+
+“Your match” displays the existing score and matched skills/interests without internal formulas or provenance diagnostics. The matched civic-interest list uses the same canonical vocabulary as scoring. A scored card shows “Limited information available for this match” when evidence availability is unknown or below its full value, or fewer than two distinct assessed skills exist. This is an evidence-sparsity notice, not a confidence estimate; it never changes a score and does not certify other matches as reliable. Diagnostic fields remain in the API and the existing administrative infrastructure.

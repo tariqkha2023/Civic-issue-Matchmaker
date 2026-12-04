@@ -1,10 +1,10 @@
 # AI enrichment and match scoring
 
-This describes the current working-tree implementation. See [developer handoff](DEVELOPER_HANDOFF.md) for commit/data-distribution status.
+The contributor-facing policy now uses only original source metadata and valid contextual research. Basic issue-text enrichment is archived, excluded from search, filters and scoring, and its processing command is retired. See [context research](CONTEXT_RESEARCH.md) for the current workflow. The enrichment-specific sections below document the retained legacy cache format and extraction infrastructure, not a contributor-facing fallback. See [developer handoff](DEVELOPER_HANDOFF.md) for commit/data-distribution status.
 
 ## What the AI does
 
-OpenRouter serves `deepseek/deepseek-v3.2`. The versioned production prompt is in [enrichment_prompt.py](../backend/app/enrichment_prompt.py), currently `issue-interpretation-v4`.
+OpenRouter serves `deepseek/deepseek-v3.2`. The archived basic-enrichment prompt is in [enrichment_prompt.py](../backend/app/enrichment_prompt.py), currently `issue-interpretation-v4`.
 
 The model receives public issue title/body/labels (first 14,000 characters combined) and curated public project mission/topics/languages. It does not receive account profiles, credentials, private messages or participation data, and does not calculate fit percentages.
 

@@ -58,24 +58,16 @@ def search_result(task, meta, query, include_suggested=True, review=None, projec
     terms = normalize(query).split()
     if query.strip() and not terms:
         return None
-    info = meta.get("interpretation") or {}
     recorded = [
         s
         for s in meta.get("skills", [])
         if meta.get("skill_weights", {}).get(s, 1) >= 1
     ]
     task_text = [task.title, *recorded]
-    task_text += [
-        info[key]["text"] for key in ["summary", "objective"] if info.get(key)
-    ]
-    task_text += [item["text"] for item in info.get("activities", [])]
-    task_text += [
-        item["text"] for item in info.get("concepts", []) if item["basis"] == "explicit"
-    ]
     if review:
         task_text += [review[key] for key in ["summary", "purpose", "work"]]
     text = " ".join(task_text)
-    levels = [("interpreted", text)]
+    levels = [("interpreted" if review else "source", text)]
     text += " " + task.description + " " + " ".join(task.labels)
     levels.append(("source", text))
     if include_suggested:
@@ -84,12 +76,6 @@ def search_result(task, meta, query, include_suggested=True, review=None, projec
         text += " " + " ".join(t for t in meta.get("topics", [])
                                  if meta.get("topic_weights", {}).get(t, 1) < 1)
         levels.append(("suggested_cause", text))
-        text += " " + " ".join(
-            item["text"]
-            for item in info.get("concepts", [])
-            if item["basis"] == "inferred"
-        )
-        levels.append(("inferred_concept", text))
     project = project or {}
     text += " " + " ".join(
         [

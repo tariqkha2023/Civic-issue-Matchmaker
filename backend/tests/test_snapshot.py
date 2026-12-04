@@ -130,7 +130,8 @@ def test_clean_restore_is_repeatable_and_reuses_paid_cache_without_api_calls(sna
     def no_paid_requests(request):
         pytest.fail("A restored cache must not trigger a paid request")
 
-    assert run(10, 0.02, target, httpx.MockTransport(no_paid_requests))["enriched"] == 0
+    with pytest.raises(RuntimeError, match="Basic enrichment is retired"):
+        run(10, 0.02, target, httpx.MockTransport(no_paid_requests))
 
 
 def private_rows(db):

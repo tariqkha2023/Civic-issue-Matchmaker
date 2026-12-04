@@ -18,13 +18,19 @@ def reviews():
 
 def reviewed_context(task, research=None, project=None):
     from app.research_quality import control_for
+    from app.research_schema import research_review
+
+    # An existing contextual interpretation owns this issue, even when stale or
+    # suppressed. Never revive it through the bundled saved-review fallback.
+    if research is not None and "result" in research.fields:
+        return research_review(task, research, project or {})
 
     item = None if control_for(task) else reviews().get(getattr(task, "url", ""))
     text = " ".join((task.title + "\n" + task.description).split())
-    if item and hashlib.sha256(text.encode()).hexdigest() == item["source_hash"]:
+    if (item and hashlib.sha256(text.encode()).hexdigest() == item["source_hash"]
+            and any(item.get(key, "").strip() for key in ("background", "purpose", "work"))
+            and any(url != task.url for url in item.get("sources", []) if url.startswith("https://"))):
         return item
-    from app.research_schema import research_review
-
     return research_review(task, research, project or {})
 
 

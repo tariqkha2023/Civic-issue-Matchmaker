@@ -167,19 +167,11 @@ This is a locally runnable application with setup and operations instructions. P
 
 Historical DOCX/PDF references live unchanged in `docs/artifcats/`. Maintained Markdown documents and the master scope govern the transition. The original physical-volunteering examples are isolated fixtures, not real GitHub data or current project opportunities.
 
-### Optional AI enrichment of public issues
+### Optional contextual AI research
 
-Set `OPENROUTER_API_KEY` in `backend/.env` (never commit the key). Run from `backend/`, with the backend environment activated:
+Contributor-facing AI explanations, search concepts, skills and civic causes come only from valid contextual research, including the saved researched sample. Original GitHub information remains available when research is absent. Basic issue-text interpretations are retained in storage but no longer used by discovery or matching; `app.enrichment` processing is retired.
 
-```bash
-python -m app.enrichment --limit 50 --budget 0.05
-```
-
-The model is `deepseek/deepseek-v3.2` through OpenRouter. The revised `issue-interpretation-v3` prompt uses public project technology context and separates stated from inferred requirements. Each run processes only enabled projects' open issues, interleaves projects, uses up to four requests concurrently by default (`--workers 1..8`), and reserves conservative request costs before submission. Provider price ceilings are $0.35/million input and $0.60/million output tokens; a run stops on provider errors or when the next request cannot fit its budget. `--budget` accepts at most $2 per invocation. Also set an account/key spending limit in OpenRouter: the application budget is a conservative estimate, not a billing guarantee.
-
-Only public issue titles, descriptions, labels and curated public project context (mission/topics/languages) are sent—not accounts, profiles, messages or passwords. Issue text is untrusted input. The model identifies the smallest defensible skill set, labels each skill explicit or inferred, and explains why it matters. Inferences do not need literal technology mentions or quotes. Basic JSON/schema validation remains; no keyword filter removes inferred skills. A claimed explicit requirement without a matching source quote is retained as inferred. Quotations and model labels are not proof of correctness. Administrators can quarantine misleading interpretations; difficulty is requested only when explicitly supported and AI never estimates effort. The first 14,000 characters of each issue are analyzed, so long issues may have incomplete coverage.
-
-Results are cached in `issue_enrichments`; changed issue content, public project context, extraction version or model invalidates the cached suggestions. Flagged interpretations stay suppressed until a new validated contextual interpretation is approved. Empty/unknown and validation-rejected results are cached too, avoiding repeated charges for unusable output. Re-running processes new or changed issues; provider failures remain retryable. The administrator page displays processing progress and the latest run's estimated spend; issue details show evidence quotations. Browsing makes **no AI calls** and works without an API key once data is enriched. New/changed issues need another explicit enrichment run; hourly GitHub synchronization does not spend AI credits automatically.
+Use the explicit, budget-controlled [context research workflow](docs/CONTEXT_RESEARCH.md) to collect supporting documentation and interpret it through the existing OpenRouter integration. Browsing never makes AI calls. Flagged research remains suppressed until a new validated interpretation is approved by an administrator.
 
 ### Testing from another computer
 

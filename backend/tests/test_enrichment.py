@@ -14,8 +14,10 @@ from app.enrichment import (
     effective_metadata,
     fingerprint,
     interpret_requirements,
-    run,
     validate_extraction,
+)
+from app.enrichment import (
+    _run_legacy as run,
 )
 from app.matching import score
 from app.store import IssueEnrichment, Task
@@ -55,7 +57,8 @@ def test_cache_invalidation_and_curator_precedence(db_engine):
             fields=validate_extraction(task, raw()),
             updated_at=1,
         )
-        assert effective_metadata(task, row)["ai_model"] == MODEL
+        assert cached_fields(task, row)["skills"] == ["python"]
+        assert "ai_model" not in effective_metadata(task, row)
         assert effective_metadata(task, row, {"skills": ["documentation"]})[
             "skills"
         ] == ["python"]
@@ -160,11 +163,10 @@ def test_ai_metadata_used_by_discovery_and_invalidated_on_edit(client, db_engine
         json={"name": "Contributor", "skills": ["accessibility"], "hours": 5},
     )
     result = client.get("/api/recommendations?skill=accessibility").json()
-    assert result["items"][0]["id"] == ids[3]
-    assert result["items"][0]["score"] == 100
-    assert result["items"][0]["coverage"] == 80
-    assert result["items"][0]["score_version"] == "skills-interests-v6"
-    assert "AI enriched" in result["items"][0]["metadata_origin"]
+    assert result["total"] == 0  # Basic extraction is no longer an assessed skill.
+    item = client.get(f"/api/tasks/{ids[3]}").json()
+    assert item["score"] is None and item["research_available"] is False
+    assert item["metadata_origin"] == "source derived"
     assert client.get("/api/recommendations?q=accessibility").json()["total"] == 1
     with Session(db_engine) as db:
         db.get(Task, ids[3]).description = "Completely different issue"
@@ -300,9 +302,9 @@ def test_revised_prompt_keeps_inferred_skills_and_curator_overrides_them(db_engi
             fields=fields,
             updated_at=1,
         )
-        assert effective_metadata(task, row)["skill_weights"]["javascript"] == 0.5
+        assert "javascript" not in effective_metadata(task, row)["skills"]
         corrected = effective_metadata(task, row, {"skills": ["javascript"]})
-        assert corrected["skill_weights"]["javascript"] == 0.5
+        assert "javascript" not in corrected["skills"]
         # Missing quotations affect provenance, not whether the skill survives.
         payload["skills"][0]["basis"] = "explicit"
         assert (

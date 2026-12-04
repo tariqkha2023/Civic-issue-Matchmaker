@@ -1,7 +1,7 @@
-"""Explicit, budget-limited OpenRouter enrichment of public issue text only.
+"""Shared OpenRouter integration and archived basic-enrichment compatibility.
 
-No API calls occur during discovery. Cached results survive restarts and work
-without a key. Original source metadata remains authoritative.
+Contributor metadata uses source information and valid contextual research only.
+The basic processing entry point is retired; stored caches remain intact.
 """
 
 import argparse
@@ -109,47 +109,21 @@ def cached_fields(task, row, project=None):
 
 
 def effective_metadata(task, enrichment=None, correction=None, project=None, research=None):
-    from app.research_quality import control_for
+    """Contributor metadata: source fields plus valid contextual research only.
 
-    correction = None  # Historical overrides remain stored, but no longer apply.
+    Legacy enrichment/correction parameters remain accepted for compatibility;
+    their persisted fields never participate in this projection.
+    """
+    from app.discovery_context import add_reviewed_skills, reviewed_context
+
     meta = dict(task.metadata_fields)
-    fields = {} if control_for(task) else cached_fields(task, enrichment, project)
-    if fields and fields.get("status") != "rejected":
-        meta["skills"] = sorted(set(meta.get("skills", [])) | set(fields["skills"]))
-        if not meta.get("difficulty") and fields.get("difficulty"):
-            meta["difficulty"] = fields["difficulty"]
-        meta["skill_weights"] = {skill: 1.0 for skill in meta["skills"]}
-        for item in fields.get("evidence", []):
-            if item["skill"] not in task.metadata_fields.get("skills", []):
-                meta["skill_weights"][item["skill"]] = (
-                    0.5 if item.get("basis") == "inferred" else 1.0
-                )
-        meta["ai_evidence"] = fields["evidence"]
-        meta["ai_model"] = enrichment.model
-        meta["ai_updated_at"] = enrichment.updated_at
-        if fields.get("interpretation"):
-            try:
-                meta["interpretation"] = validate_interpretation(
-                    task, fields["interpretation"]
-                )
-            except ValueError:
-                pass  # A malformed historical cache must not break browsing.
-    from app.discovery_context import add_reviewed_skills
-    from app.research_schema import current_research
-
+    review = reviewed_context(task, research, project)
     suggestions = [
-        {"name": c["name"], "explanation": c["text"],
-         "citations": [{"source": task.url, "quote": c["source_quote"]}]}
-        for c in (meta.get("interpretation") or {}).get("causes", [])
+        {"name": c["name"], "explanation": c["text"], "citations": c["citations"]}
+        for c in (review or {}).get("citations", {}).get("causes", [])
     ]
-    result = current_research(task, research, project or {})
-    if result:
-        suggestions = [
-            {"name": c["name"], "explanation": c["text"], "citations": c["citations"]}
-            for c in result["causes"]
-        ] + suggestions
-    meta = classify(task, meta, project, correction, suggestions)
-    return add_reviewed_skills(task, meta, correction, research, project)
+    meta = classify(task, meta, project, None, suggestions)
+    return add_reviewed_skills(task, meta, research=research, project=project)
 
 
 def validate_extraction(task, raw, *, check_evidence=True):
@@ -411,6 +385,11 @@ def request_reserve(task):
 
 
 def run(limit=50, budget=0.25, db_engine=engine, transport=None, workers=4):
+    raise RuntimeError("Basic enrichment is retired. Use app.research collect and interpret for contextual research.")
+
+
+def _run_legacy(limit=50, budget=0.25, db_engine=engine, transport=None, workers=4):
+    """Preserved archive/compatibility implementation; not a production entry point."""
     key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if not key:
         raise RuntimeError("Set OPENROUTER_API_KEY in backend/.env")
@@ -599,7 +578,9 @@ if __name__ == "__main__":
         parser.error("Use limit 1..10000 and budget $0.001..$2")
     try:
         print(json.dumps(run(args.limit, args.budget, workers=args.workers)))
-    except (RuntimeError, ValueError, httpx.HTTPError, KeyError):
+    except RuntimeError as exc:
+        raise SystemExit(str(exc)) from None
+    except (ValueError, httpx.HTTPError, KeyError):
         raise SystemExit(
             "Enrichment stopped; saved results preserved. Check key, provider availability, and budget."
         )

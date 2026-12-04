@@ -93,10 +93,10 @@ def test_fabricated_stack_cannot_gain_matching_points_from_generic_quote():
     fields = interpret_requirements(item, raw)
     row = SimpleNamespace(model=MODEL, content_hash=fingerprint(item), fields=fields, updated_at=1)
     meta = effective_metadata(item, row)
-    assert meta["skill_weights"] == {"accessibility": 0.5}
-    assert score({"skills": ["accessibility"]}, meta, "test/map")[0] == 100
+    assert meta["skills"] == []
+    assert score({"skills": ["accessibility"]}, meta, "test/map")[0] is None
     # Concepts and summaries are never added to assessed skills or score factors.
-    assert score({"skills": ["accessible navigation"]}, meta, "test/map")[0] == 0
+    assert score({"skills": ["accessible navigation"]}, meta, "test/map")[0] is None
     raw["skills"][0]["source_quote"] = None
     assert interpret_requirements(item, raw)["skills"] == []
 
@@ -127,12 +127,13 @@ def test_original_and_interpreted_search_without_live_ai(client, db_engine, monk
     def search(q):
         return client.get('/api/recommendations', params={"q": q}).json()
     assert search("keyboard")["items"][0]["search_match"] == "source"
-    assert search("mouse")["items"][0]["search_match"] == "interpreted"
+    assert search("mouse")["total"] == 0
     found = search("navigation accessible")
-    assert found["total"] == 1
-    assert found["items"][0]["search_match"] == "inferred_concept"
-    assert found["items"][0]["score"] is None
-    assert found["items"][0]["metadata"]["skills"] == []
+    assert found["total"] == 0
+    source = client.get(f"/api/tasks/{ids[3]}").json()
+    assert source["score"] is None
+    assert source["metadata"]["skills"] == []
+    assert source["research_available"] is False
     assert search("acceptance criteria")["total"] == 0  # Missing facts are not search claims.
     assert search("navigation python")["total"] == 0
     assert search("%_")["total"] == 0
@@ -189,7 +190,8 @@ def test_structured_snapshot_roundtrip_preserves_only_public_fields(db_engine, t
     with Session(target) as db:
         item = db.scalar(select(Task).where(Task.status == "open"))
         row = db.get(IssueEnrichment, item.id)
-        assert effective_metadata(item, row, project=project_context(PROJECT))["interpretation"] == interpretation()
+        assert cached_fields(item, row, project_context(PROJECT))["interpretation"] == interpretation()
+        assert "interpretation" not in effective_metadata(item, row, project=project_context(PROJECT))
 
 
 def test_bundled_current_snapshot_covers_open_issues_without_reprocessing():
@@ -211,7 +213,7 @@ def test_explicit_job_upgrades_legacy_once_and_caches_structured_result(db_engin
 
     import httpx
 
-    from app.enrichment import run
+    from app.enrichment import _run_legacy as run
     ids = seed(db_engine)
     with Session(db_engine) as db:
         for tid in ids[:-1]:
@@ -270,5 +272,6 @@ def test_legacy_snapshot_import_keeps_old_cache_and_local_database_compatible(db
         item = db.scalar(select(Task).where(Task.status == "open"))
         row = db.get(IssueEnrichment, item.id)
         meta = effective_metadata(item, row, project=project_context(PROJECT))
-        assert meta["skills"] == ["javascript"]
+        assert meta["skills"] == []
+        assert cached_fields(item, row, project_context(PROJECT))["skills"] == ["javascript"]
         assert "interpretation" not in meta

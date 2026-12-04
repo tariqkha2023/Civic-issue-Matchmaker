@@ -84,7 +84,8 @@ def test_cause_filter_is_classification_only_and_respects_inference(client, db_e
         assert response.status_code == 200
         return {t['id']: t['score'] for t in response.json()['items']}
     baseline = results()
-    expected = {ids[0], ids[1], ids[3], explicit_id, inferred_id}
+    expected = {ids[0], ids[1], ids[3], explicit_id}
+    assert inferred_id not in results(topic="infrastructure")
     assert set(results(topic='infrastructure')) == expected
     assert results(topic='INFRASTRUCTURE') == results(topic='public infrastructure')
     assert prose_id in results(q='infrastructure')
@@ -155,10 +156,9 @@ def test_issue_enrichment_causes_and_previous_cache():
     fields = interpret_requirements(item, raw)
     row = SimpleNamespace(model=MODEL, content_hash=fingerprint(item), fields=fields, updated_at=1)
     meta = effective_metadata(item, row)
-    assert meta["topics"] == ["accessibility"]
-    assert meta["topic_weights"] == {"accessibility": 0.5}
-    assert score({"skills": ["javascript"], "interests": ["a11y"]}, meta, "test/map")[0] == 90
-    assert effective_metadata(item, row, correction={"topics": []})["topics"] == ["accessibility"]
+    assert meta["topics"] == [] and meta["topic_weights"] == {}
+    assert score({"skills": ["javascript"], "interests": ["a11y"]}, meta, "test/map")[0] == 100
+    assert cached_fields(item, row)["interpretation"]["causes"]
     # A previous prompt cannot silently acquire new inferred classifications.
     row.content_hash = fingerprint(item, version=PREVIOUS_VERSION)
     assert cached_fields(item, row)["interpretation"]
@@ -214,7 +214,7 @@ def test_real_api_cause_filter_search_and_query_independent_score(client, db_eng
     found = client.get('/api/recommendations', params=params).json()
     assert found['total'] == 1
     assert found['items'][0]['score'] == 85
-    assert found['items'][0]['metadata_origin'] == 'AI-researched civic causes + source metadata'
+    assert found['items'][0]['metadata_origin'] == 'AI-researched context + source metadata'
     assert client.get('/api/recommendations', params={**params, 'include_suggested': False}).json()['total'] == 0
     assert client.get('/api/recommendations', params={'topic': 'open mapping', 'include_suggested': False}).json()['total'] == 3
     search = client.get('/api/recommendations', params={'q': 'accessibility'}).json()

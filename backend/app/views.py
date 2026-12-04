@@ -2,6 +2,7 @@
 
 from sqlalchemy import select
 
+from app.civic_causes import canonical
 from app.discovery_context import reviewed_context
 from app.enrichment import effective_metadata, project_context
 from app.matching import SCORE_VERSION, evidence_strength, score
@@ -112,7 +113,7 @@ def task_view(task, repo, saved=False, profile=None, db=None, user=None, context
     uncertainties = (
         [review.get("uncertainty", "")]
         if review
-        else (metadata.get("interpretation") or {}).get("uncertainties", [])
+        else []
     )
     guidance = task_guidance(uncertainties)
     if review and review.get("review_notes"):
@@ -138,19 +139,20 @@ def task_view(task, repo, saved=False, profile=None, db=None, user=None, context
         "reviewed_context": review,
         "clarifications": guidance,
         "source_enabled": repo.enabled,
-        "metadata_origin": "AI enriched + source labels"
-        if metadata.get("ai_model")
-        else "AI-researched civic causes + source metadata"
-        if any(c["origin"] == "ai_inferred" for c in metadata.get("civic_causes", []))
-        else "saved research + source labels"
-        if metadata.get("research_evidence")
-        else "source derived",
+        "research_available": review is not None,
+        "metadata_origin": "AI-researched context + source metadata"
+        if review and review.get("kind") == "ai_research"
+        else "saved research + source labels" if review else "source derived",
         "can_manage": False,
         "tracking": task.id in context["tracking"],
         "feedback": {"relevant": feedback.relevant, "explanation": feedback.explanation}
         if feedback
         else None,
         "coverage": evidence_strength(metadata),
+        "matching_interests": sorted(
+            {canonical(s) for s in (profile or {}).get("interests", [])}
+            & {canonical(s) for s in metadata.get("topics", [])}
+        ),
     }
     if profile is not None:
         data["score"], data["explanations"] = score(
