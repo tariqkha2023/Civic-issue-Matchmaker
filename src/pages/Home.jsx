@@ -9,6 +9,8 @@ export default function Home({ savedOnly, selectedProject = '', user, go, onErro
   const [projects, setProjects] = useState([]), [data, setData] = useState({ items: [], total: 0 });
   const [page, setPage] = useState(1), [reload, setReload] = useState(0), [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true), [busy, setBusy] = useState(null), [error, setError] = useState(''), [message, setMessage] = useState('');
+  const [bookmarks, setBookmarks] = useState([]);
+  useEffect(() => { if (savedOnly) api('/me/participation').then(d => setBookmarks(d.events.filter(e => ['saved', 'unsaved'].includes(e.action)))).catch(fail); }, [savedOnly, reload]);
   const [explanation, setExplanation] = useState('');
   const [researchedOnly, setResearchedOnly] = useState(false);
   const selectResults = value => { setResearchedOnly(value); setPage(1); };
@@ -34,6 +36,7 @@ export default function Home({ savedOnly, selectedProject = '', user, go, onErro
   }, [filters, page, savedOnly, reload, researchedOnly]);
   const update = (key, value) => { setFilters(f => ({ ...f, [key]: value })); setPage(1); };
   const action = async (task, kind, relevant) => {
+    if (kind === 'viewContribution') { go('participation', task.id); return; }
     setBusy(task.id); setError(''); setMessage('');
     try {
       if (kind === 'save') {
@@ -41,7 +44,7 @@ export default function Home({ savedOnly, selectedProject = '', user, go, onErro
         setMessage(task.saved ? 'Bookmark removed.' : 'Issue saved.');
       } else if (kind === 'track') {
         await api(`/tasks/${task.id}/contributions`, { method: 'POST' });
-        setMessage('Contribution tracked locally. Request any GitHub assignment from the source project.');
+        setMessage('Contribution started.');
       } else {
         await api(`/tasks/${task.id}/feedback`, { method: 'PUT', body: { relevant, explanation } });
         setMessage('Feedback saved. Your feedback helps rank equally matched issues.');
@@ -71,5 +74,6 @@ export default function Home({ savedOnly, selectedProject = '', user, go, onErro
       {loading ? <p role="status">Loading issues…</p> : <><p className="resultCount" role="status">{data.total} {savedOnly ? 'saved issues' : 'matching issues'}</p><div className="taskList">{data.items.map(t=>card(t))}</div>{!data.items.length && <div className="panel emptyState"><h2>{savedOnly ? 'No saved issues yet' : 'No issues found'}</h2><p>Clear filters or inspect Projects for synchronization progress. Initial scans publish only after all pages have been collected.</p><button className="btn secondary" onClick={()=>go('repository')}>View projects</button></div>}{!savedOnly && data.total>12 && <nav className="pagination" aria-label="Results pages"><button className="btn secondary" disabled={page===1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {Math.ceil(data.total/12)}</span><button className="btn secondary" disabled={page*12>=data.total} onClick={()=>setPage(p=>p+1)}>Next</button></nav>}</>}
       </div>
     </>}
+    {savedOnly && <details><summary>Bookmark history</summary><ol className="historyList">{bookmarks.map(b => <li key={b.id}><strong>{b.title}</strong><span>{b.action} · {new Date(b.occurred_at * 1000).toLocaleString()}</span></li>)}</ol></details>}
   </section></>;
 }

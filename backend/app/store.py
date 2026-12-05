@@ -206,6 +206,7 @@ class Contribution(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"), index=True)
     state: Mapped[str]
+    archived_at: Mapped[float | None] = mapped_column(Float, nullable=True)
     evidence: Mapped[str] = mapped_column(default="")
     note: Mapped[str] = mapped_column(default="")
     updated_at: Mapped[float] = mapped_column(Float, default=time.time)
@@ -217,8 +218,8 @@ Index(
     Contribution.user_id,
     Contribution.task_id,
     unique=True,
-    sqlite_where=Contribution.state.in_(["interested", "in_progress", "submitted"]),
-    postgresql_where=Contribution.state.in_(["interested", "in_progress", "submitted"]),
+    sqlite_where=Contribution.state.in_(["interested", "in_progress", "submitted"]) & Contribution.archived_at.is_(None),
+    postgresql_where=Contribution.state.in_(["interested", "in_progress", "submitted"]) & Contribution.archived_at.is_(None),
 )
 
 

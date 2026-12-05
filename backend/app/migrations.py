@@ -2,7 +2,7 @@
 
 import time
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
 
 from app.store import (
@@ -17,6 +17,17 @@ from app.store import (
 
 def migrate(engine):
     Base.metadata.create_all(engine)
+    # Add archival state without rewriting statuses, notes, links, or history.
+    with engine.begin() as connection:
+        columns = {c["name"] for c in inspect(connection).get_columns("contributions")}
+        if "archived_at" not in columns:
+            connection.execute(text("ALTER TABLE contributions ADD COLUMN archived_at FLOAT"))
+        version = connection.execute(select(SchemaVersion.version).where(SchemaVersion.version == 4)).first()
+        if not version:
+            index = next(i for i in Contribution.__table__.indexes if i.name == "one_active_contribution_per_user_issue")
+            index.drop(connection, checkfirst=True)
+            index.create(connection)
+            connection.execute(SchemaVersion.__table__.insert().values(version=4))
     with Session(engine) as db:
         if not db.get(SchemaVersion, 1):
             db.add(SchemaVersion(version=1))

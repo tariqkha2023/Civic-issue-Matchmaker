@@ -113,7 +113,7 @@ Every source's entire issue tracker is eligible for ingestion, including closed 
 ## Workflows
 
 1. **Contributor:** set technical skills, civic interests, experience and weekly hours; explore Projects and Discover; inspect score explanations, metadata coverage, source freshness and original GitHub issue details.
-2. **Bookmark or track:** save privately or Track contribution → Start work → Add submission → Mark contribution complete. Stop tracking withdraws activity. Remove contribution → Confirm removal deletes your local entry and its history in any state, including completed; the source issue and other contributors remain unchanged. You can track the issue again afterward.
+2. **Bookmark or start:** save issues independently, or Start contribution → Start work → Mark complete. View contribution opens the relevant personal record. Notes and GitHub contribution links are optional and can be saved independently. Remove from list archives the record in any state, preserving its status, notes, links and activity history. Saved issues and bookmark history are unaffected, and eligible issues can be started again. Bookmark history is available on Saved issues.
 3. **Source authority:** multiple users can track one issue. Local tracking does not assign, reserve or close it on GitHub. Follow each source's contribution process. Completion is explicitly self-reported; a linked PR is not automatically verified as accepted.
 4. **Feedback:** rate an issue Relevant/Not relevant and optionally explain. Your feedback, completion history and repository preferences help break equal-fit ties; they do not inflate assessed technical fit.
 5. **Research quality:** Administrators can flag interpretations, request explicit re-research, and approve validated replacements. Manual issue overrides are retired. See [roles, support, and research quality](docs/ROLES_SUPPORT.md).
@@ -179,3 +179,11 @@ Vite listens on the app host's network interface. Open `http://<app-host-ip>:517
 from a computer on the same network, and add that exact origin to `APP_ORIGIN`
 in `backend/.env` before restarting the backend. Keep the API bound to loopback;
 Vite proxies `/api`. `localhost` refers to whichever computer runs the browser.
+
+### Personal contribution archival
+
+Schema version 4 adds nullable `contributions.archived_at` and updates the existing active-contribution uniqueness index to exclude archived rows. Existing records retain their states and history. Normal contribution lists omit archived and legacy withdrawn records; the owner-only `include_archived=true` API option and account export preserve historical access. Completed records remain tracked until archived. Starting again creates a new record without modifying the archived one.
+
+`POST /api/me/contributions/{id}/archive` uses ownership and optimistic-version checks. Optional note/link updates use the existing PUT endpoint without a required state, preserve omitted values, record `details_updated` events, and do not emit status-change notifications. Supplied links retain GitHub URL validation. The legacy destructive DELETE endpoint remains for API compatibility but is not used by the contributor interface.
+
+The contributor interface offers Interested, In progress and Completed. Legacy Submitted records and events display as In progress without rewriting stored history. Legacy activity notification titles are normalized on read; new removal notifications say “Contribution removed from list.” The backend retains Submitted support for existing API consumers, but the contributor interface cannot select or create that status.

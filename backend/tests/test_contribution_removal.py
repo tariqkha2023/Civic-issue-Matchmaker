@@ -33,7 +33,7 @@ def test_remove_own_contribution_in_any_state_without_affecting_other_records(
         register(other, "other-removal@example.com")
         other_item = other.post(f"/api/tasks/{task_id}/contributions").json()
         assert other.delete(f"/api/me/contributions/{activity_id}").status_code == 404
-        item = client.get("/api/me/contributions").json()[0]
+        item = client.get("/api/me/contributions?include_archived=true").json()[0]
         assert (
             client.delete(
                 f"/api/me/contributions/{activity_id}",

@@ -254,3 +254,42 @@ test('match information warning reflects evidence and empty research fields stay
   await expect(page.getByText(/Generic configured mission|Generic research project field/)).toHaveCount(0);
   await expect(page.getByText('Improve installation instructions.', {exact: true})).toBeVisible();
 });
+
+test('legacy Submitted contributions appear as In progress without rewriting history', async ({ page }) => {
+  let item = {id: 77, task_id: 88, repository: 'civic/maps', title: 'Legacy contribution', url: 'https://github.com/civic/maps/issues/88', state: 'submitted', source_state: 'open', note: 'Existing notes', evidence: 'https://github.com/civic/maps/pull/9', updated_at: 1, events: [{state: 'submitted', time: 1, note: 'Historical notes'}]};
+  const updates=[];
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/me/contributions/77' && route.request().method() === 'PUT') {
+      const update = route.request().postDataJSON(); updates.push(update);
+      item = {...item, ...update, updated_at: item.updated_at + 1};
+      return route.fulfill({json: item});
+    }
+    return route.fulfill({json: ({
+      '/api/me': {id: 1, roles: ['volunteer'], profile: {name: 'Tester'}},
+      '/api/me/unread': {notifications: 0, messages: 0},
+      '/api/me/contributions': [item],
+    })[path] ?? {}});
+  });
+  await page.goto('/#/participation');
+  const filter = page.getByRole('combobox', {name: 'Contribution status'});
+  await expect(filter.locator('option')).toHaveText(['All', 'Interested', 'In progress', 'Completed']);
+  await filter.selectOption('in_progress');
+  const card = page.locator('article');
+  await expect(card.getByRole('heading', {name: 'Legacy contribution'})).toBeVisible();
+  await expect(card.getByRole('button', {name: 'Mark as submitted'})).toHaveCount(0);
+  await expect(card.getByRole('button', {name: 'Remove from list'})).toBeVisible();
+  await card.locator('summary').filter({hasText: /^Notes$/}).click();
+  await expect(card.getByLabel('Notes', {exact: true})).toHaveValue('Existing notes');
+  await card.getByLabel('Notes', {exact: true}).fill('Updated notes');
+  await card.getByRole('button', {name: 'Save notes'}).click();
+  await expect(page.getByText('Changes saved.', {exact: true})).toBeVisible();
+  expect(updates[0].state).toBeUndefined();
+  expect(item.state).toBe('submitted');
+  expect(item.evidence).toBe('https://github.com/civic/maps/pull/9');
+  await card.locator('summary').filter({hasText: 'Activity history'}).click();
+  await expect(card.getByText('Historical notes', {exact: true})).toBeVisible();
+  await expect(card.getByText('Submitted', {exact: true})).toHaveCount(0);
+  await filter.selectOption('completed');
+  await expect(card).toHaveCount(0);
+});

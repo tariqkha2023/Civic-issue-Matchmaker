@@ -184,7 +184,7 @@ def test_nonexclusive_tracking_submission_validation_privacy_and_source_authorit
         client.put(url, json={"state": "completed", "note": "Done"}).status_code == 409
     )
     assert client.put(url, json={"state": "in_progress"}).status_code == 200
-    assert client.put(url, json={"state": "submitted"}).status_code == 422
+    assert client.put(url, json={"state": "submitted"}).status_code == 200
     assert (
         client.put(
             url, json={"state": "submitted", "evidence": "https://evil.example/pull/1"}

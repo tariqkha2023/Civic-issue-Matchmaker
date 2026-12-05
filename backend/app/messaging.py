@@ -30,7 +30,11 @@ def notify(db: Session, user_id: int, title: str, body: str = "") -> None:
 def notification_view(n: Notification):
     return {
         "id": n.id,
-        "title": n.title,
+        "title": {
+            "Contribution submitted": "Contribution in progress",
+            "Contribution withdrawn": "Contribution removed from list",
+            "Contribution tracked": "Contribution started",
+        }.get(n.title, n.title),
         "body": n.body,
         "read": n.read,
         "created_at": n.created_at,

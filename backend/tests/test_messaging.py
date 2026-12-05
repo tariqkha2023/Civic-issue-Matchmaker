@@ -34,7 +34,7 @@ def test_welcome_and_task_notifications(client, db_engine):
     assert client.get("/api/me/unread").json()["notifications"] == 2
     client.post("/api/tasks/1/contributions")
     titles = [n["title"] for n in client.get("/api/me/notifications").json()]
-    assert "Contribution tracked" in titles and "Task saved" in titles
+    assert "Contribution started" in titles and "Task saved" in titles
     first = client.get("/api/me/notifications").json()[0]["id"]
     assert client.put(f"/api/me/notifications/{first}/read").status_code == 204
     assert client.post("/api/me/notifications/read").status_code == 204

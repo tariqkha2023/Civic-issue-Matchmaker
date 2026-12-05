@@ -1,18 +1,50 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-const labels={interested:'Interested',in_progress:'In progress',submitted:'Submitted',completed:'Completed',withdrawn:'Withdrawn'};
-function Activity({ item, onUpdate, onRemove, busy }) {
-  const [confirmRemove,setConfirmRemove]=useState(false);
-  const [evidence,setEvidence]=useState(item.evidence),[note,setNote]=useState(item.note);
-  const next={interested:['in_progress','withdrawn'],in_progress:['submitted','completed','withdrawn'],submitted:['in_progress','completed','withdrawn'],withdrawn:['interested'],completed:[]}[item.state];
-  return <article className="panel taskCard"><span className="eyebrow">{item.repository}</span><h2>{item.title}</h2><div className="tags"><span>{labels[item.state]}</span><span>Source: {item.source_state}</span><span>{item.source_enabled?'Source enabled':'Source disabled'}</span></div>{item.url&&<p><a href={item.url} target="_blank" rel="noopener noreferrer">Open source issue ↗</a></p>}<p className="muted">{item.completion_basis}</p>{next.length>0&&<><label>GitHub submission URL<input value={evidence} maxLength={2000} placeholder="https://github.com/owner/repo/pull/123" onChange={e=>setEvidence(e.target.value)}/></label><label>Contribution note<textarea value={note} maxLength={1000} onChange={e=>setNote(e.target.value)} placeholder="Describe the work; required for self-reported completion"/></label><div className="taskActions">{next.map(state=><button key={state} className="btn secondary" disabled={busy} onClick={()=>onUpdate(item,{state,evidence,note,expected_version:item.updated_at})}>{{in_progress:'Start work',submitted:'Add submission',completed:'Mark contribution complete',withdrawn:'Stop tracking',interested:'Resume tracking'}[state]}</button>)}</div></>}{item.evidence&&<p>Recorded evidence: <a href={item.evidence} target="_blank" rel="noopener noreferrer">{item.evidence}</a></p>}{item.note&&<p>{item.note}</p>}<div className="taskActions">{confirmRemove?<><p>Remove this contribution and its local history?</p><button className="btn secondary" disabled={busy} onClick={()=>onRemove(item)}>Confirm removal</button><button className="btn ghost" disabled={busy} onClick={()=>setConfirmRemove(false)}>Cancel</button></>:<button className="btn ghost" disabled={busy} onClick={()=>setConfirmRemove(true)}>Remove contribution</button>}</div><details><summary>Activity history</summary><ol className="historyList">{item.events.map((event,i)=><li key={i}><strong>{labels[event.state]||event.state}</strong> · {new Date(event.time*1000).toLocaleString()}<span>{event.note||event.basis}</span></li>)}</ol></details></article>;
+const labels = { interested: 'Interested', in_progress: 'In progress', completed: 'Completed' };
+
+const visibleState = state => state === 'submitted' ? 'in_progress' : state;
+
+function Activity({ item, onUpdate, onArchive, busy, selected }) {
+  const heading = useRef(null);
+  const [evidence, setEvidence] = useState(item.evidence), [note, setNote] = useState(item.note);
+  useEffect(() => { if (selected) { heading.current?.focus(); heading.current?.scrollIntoView({ block: 'nearest' }); } }, [selected]);
+  const actions = {
+    interested: [['in_progress', 'Start work']],
+    in_progress: [['completed', 'Mark complete']],
+    completed: [],
+  }[visibleState(item.state)] || [];
+  const changes = { evidence, note, expected_version: item.updated_at };
+  return <article className="panel taskCard" id={`contribution-${item.id}`}>
+    <span className="eyebrow">{item.repository}</span><h2 ref={heading} tabIndex={selected ? -1 : undefined}>{item.title}</h2>
+    <div className="tags"><span>{labels[visibleState(item.state)]}</span><span>GitHub: {item.source_state === 'open' ? 'Open' : item.source_state === 'closed' ? 'Closed' : 'Unknown'}</span></div>
+    {item.url && <p><a href={item.url} target="_blank" rel="noopener noreferrer">View on GitHub</a></p>}
+    {item.state === 'completed' && <p className="muted">Completion is self-reported.</p>}
+    <details><summary>Notes</summary><label htmlFor={`notes-${item.id}`}>Notes</label><textarea id={`notes-${item.id}`} value={note} maxLength={1000} onChange={e => setNote(e.target.value)}/><button className="btn secondary" disabled={busy} onClick={() => onUpdate(item, changes)}>Save notes</button></details>
+    {item.state !== 'interested' && <details><summary>GitHub contribution link</summary><label htmlFor={`link-${item.id}`}>GitHub contribution link</label><input id={`link-${item.id}`} value={evidence} maxLength={2000} placeholder="https://github.com/owner/repo/pull/123" onChange={e => setEvidence(e.target.value)}/><button className="btn secondary" disabled={busy} onClick={() => onUpdate(item, changes)}>Save link</button></details>}
+    <div className="taskActions">{actions.map(([state, label]) => <button key={state} className="btn secondary" disabled={busy} onClick={() => onUpdate(item, { ...changes, state })}>{label}</button>)}<button className="btn ghost" disabled={busy} onClick={() => onArchive(item)}>Remove from list</button></div>
+    <details><summary>Activity history</summary><ol className="historyList">{item.events.map((event, i) => <li key={i}><strong>{event.action === 'details_updated' ? 'Notes or link updated' : event.action === 'archived' ? 'Removed from list' : event.state === 'withdrawn' ? 'Removed from list' : labels[visibleState(event.state)] || event.state}</strong> · {new Date(event.time * 1000).toLocaleString()}<span>{event.note || (event.action === 'archived' ? '' : event.basis)}</span></li>)}</ol></details>
+  </article>;
 }
-export default function Participation({onError}) {
-  const [items,setItems]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[bookmarks,setBookmarks]=useState([]);
-  const load=()=>api('/me/contributions').then(setItems);
-  const fail=e=>{setError(e.message);if(e.status===401)onError(e);};
-  useEffect(()=>{load().catch(fail);api('/me/participation').then(d=>setBookmarks(d.events.filter(e=>['saved','unsaved'].includes(e.action)))).catch(fail);},[]);
-  const update=async(item,body)=>{setBusy(true);setError('');try{await api(`/me/contributions/${item.id}`,{method:'PUT',body});await load();}catch(e){fail(e);}finally{setBusy(false);}};
-  const remove=async item=>{setBusy(true);setError('');try{await api(`/me/contributions/${item.id}?`+new URLSearchParams({expected_version:item.updated_at}),{method:'DELETE'});await load();}catch(e){fail(e);}finally{setBusy(false);}};
-  return <><section className="pageHead"><div><span className="eyebrow">YOUR CONTRIBUTION JOURNEY</span><h1>My contributions</h1><p>Local tracking does not assign or close GitHub issues. Completion is self-reported.</p></div></section><section className="pageBody discovery">{error&&<p className="msg error" role="alert">{error}</p>}{!items?<p role="status">Loading contributions…</p>:!items.length?<p className="panel">Track an open issue from Discover to start your contribution history.</p>:items.map(item=><Activity key={item.id+':'+item.updated_at} item={item} onUpdate={update} onRemove={remove} busy={busy}/>)}<details><summary>Bookmark history</summary><ol className="historyList">{bookmarks.map(b=><li key={b.id}><strong>{b.title}</strong><span>{b.action} · {new Date(b.occurred_at*1000).toLocaleString()}</span></li>)}</ol></details></section></>;
+
+export default function Participation({ onError, selectedTask }) {
+  const [items, setItems] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('all'), [message, setMessage] = useState('');
+  const load = () => api('/me/contributions').then(setItems);
+  const fail = e => { setError(e.message); if (e.status === 401) onError(e); };
+  useEffect(() => { load().catch(fail); }, []);
+  const change = async (item, body, archive = false) => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await api(`/me/contributions/${item.id}${archive ? '/archive' : ''}`, { method: archive ? 'POST' : 'PUT', body });
+      await load(); setMessage(archive ? 'Removed from list.' : body.state ? 'Contribution updated.' : 'Changes saved.');
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  };
+  const visible = (items || []).filter(item => !item.archived_at && item.state !== 'withdrawn' && (status === 'all' || visibleState(item.state) === status));
+  return <><section className="pageHead"><div><h1>My contributions</h1><p>Keep track of your planned, active and completed contributions.</p></div></section>
+    <section className="pageBody discovery">
+      <p className="muted">Contributions are managed on GitHub. This page is for personal tracking.</p>
+      <label htmlFor="contribution-status">Contribution status</label><select id="contribution-status" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+      {error && <p className="msg error" role="alert">{error}</p>}{message && <p className="msg success" role="status">{message}</p>}
+      {!items ? <p role="status">Loading contributions…</p> : !visible.length ? <p className="panel">{items.length ? 'No contributions with this status.' : 'Start a contribution from Discover or Saved issues.'}</p> : visible.map(item => <Activity key={item.id + ':' + item.updated_at} item={item} selected={item.task_id === selectedTask} onUpdate={change} onArchive={item => change(item, { expected_version: item.updated_at }, true)} busy={busy}/>)}
+    </section></>;
 }

@@ -55,7 +55,7 @@ export default function DiscoverIssue({ task: t, profile, expanded, busy, open, 
     <div className="taskActions">
       {t.url && <a className="btn primary" href={t.url} target="_blank" rel="noopener noreferrer">View original issue on GitHub</a>}
       <button className="btn secondary" disabled={busy === t.id || (!t.saved && t.status !== 'open')} onClick={() => action(t,'save')}>{t.saved ? 'Unsave issue' : 'Save issue'}</button>
-      <button className="btn secondary" disabled={busy === t.id || t.tracking || t.status !== 'open' || !t.source_enabled || t.upstream?.available === false} onClick={() => action(t,'track')}>{t.tracking ? 'Tracking contribution' : 'Track contribution'}</button>
+      <button className="btn secondary" disabled={busy === t.id || (!t.tracking && (t.status !== 'open' || !t.source_enabled || t.upstream?.available === false))} onClick={() => action(t, t.tracking ? 'viewContribution' : 'track')}>{t.tracking ? 'View contribution' : 'Start contribution'}</button>
     </div>
     {review && <details><summary>Research sources</summary>
       {review.citations && <section><h3>Research evidence</h3>{['summary', 'background', 'motivation', 'work'].filter(key => review.citations[key]).map(key => <div key={key}><h4>{({summary: 'Task summary', background: 'Project background', motivation: 'Motivation', work: 'Work described'})[key]}</h4>{review.citations[key].citations.map((citation,i) => <blockquote key={i}>{citation.quote} <a href={citation.source} target="_blank" rel="noopener noreferrer">Source</a></blockquote>)}</div>)}</section>}

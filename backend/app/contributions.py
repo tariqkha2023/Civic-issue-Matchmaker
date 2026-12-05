@@ -23,14 +23,19 @@ router = APIRouter(prefix="/api")
 
 
 class ActivityInput(BaseModel):
-    state: Literal["interested", "in_progress", "submitted", "completed", "withdrawn"]
-    evidence: str = Field(default="", max_length=2000)
-    note: str = Field(default="", max_length=1000)
+    state: (
+        Literal["interested", "in_progress", "submitted", "completed", "withdrawn"]
+        | None
+    ) = None
+    evidence: str | None = Field(default=None, max_length=2000)
+    note: str | None = Field(default=None, max_length=1000)
     expected_version: float | None = None
 
     @field_validator("evidence")
     @classmethod
     def github_link(cls, value):
+        if value is None:
+            return value
         value = value.strip()
         if value:
             url = urlsplit(value)
@@ -59,6 +64,7 @@ def activity_view(db, item):
         "source_enabled": repo.enabled,
         "source_state": task.status,
         "state": item.state,
+        "archived_at": item.archived_at,
         "evidence": item.evidence,
         "note": item.note,
         "updated_at": item.updated_at,
@@ -70,13 +76,17 @@ def activity_view(db, item):
 
 
 @router.get("/me/contributions")
-def activities(user: Actor, db: DB):
+def activities(user: Actor, db: DB, include_archived: bool = False):
     rows = db.scalars(
         select(Contribution)
         .where(Contribution.user_id == user.id)
         .order_by(Contribution.updated_at.desc())
     )
-    return [activity_view(db, item) for item in rows]
+    return [
+        activity_view(db, item)
+        for item in rows
+        if include_archived or (item.archived_at is None and item.state != "withdrawn")
+    ]
 
 
 @router.post("/tasks/{task_id}/contributions", status_code=201)
@@ -98,7 +108,10 @@ def start_tracking(task_id: int, user: Actor, db: DB):
         select(Contribution).where(
             Contribution.user_id == user.id,
             Contribution.task_id == task_id,
-            Contribution.state.in_(["interested", "in_progress", "submitted"]),
+            Contribution.state.in_(
+                ["interested", "in_progress", "submitted", "completed"]
+            ),
+            Contribution.archived_at.is_(None),
         )
     )
     if existing:
@@ -128,7 +141,10 @@ def start_tracking(task_id: int, user: Actor, db: DB):
             select(Contribution).where(
                 Contribution.user_id == user.id,
                 Contribution.task_id == task_id,
-                Contribution.state.in_(["interested", "in_progress", "submitted"]),
+                Contribution.state.in_(
+                    ["interested", "in_progress", "submitted", "completed"]
+                ),
+                Contribution.archived_at.is_(None),
             )
         )
         if not row:
@@ -138,7 +154,7 @@ def start_tracking(task_id: int, user: Actor, db: DB):
         db,
         user.id,
         f"track:{task_id}:{now}",
-        "Contribution tracked",
+        "Contribution started",
         task.title,
         "activity",
     )
@@ -155,6 +171,11 @@ def update_activity(activity_id: int, body: ActivityInput, user: Actor, db: DB):
     )
     if not row:
         raise HTTPException(404, "Contribution not found.")
+    if row.archived_at is not None:
+        raise HTTPException(
+            409,
+            "This contribution is archived. Start a new contribution from the issue.",
+        )
     if body.expected_version is not None and body.expected_version != row.updated_at:
         raise HTTPException(409, "This contribution changed. Refresh before updating.")
     transitions = {
@@ -162,60 +183,126 @@ def update_activity(activity_id: int, body: ActivityInput, user: Actor, db: DB):
         "in_progress": {"in_progress", "submitted", "completed", "withdrawn"},
         "submitted": {"submitted", "in_progress", "completed", "withdrawn"},
         "withdrawn": {"interested"},
-        "completed": set(),
+        "completed": {"completed"},
     }
-    if body.state not in transitions[row.state]:
-        raise HTTPException(
-            409,
-            "Invalid transition. Completed activity cannot be edited; remove it or start a new contribution for more work.",
-        )
-    evidence = body.evidence.strip()
-    note = body.note.strip()
-    if body.state == "submitted" and not evidence:
-        raise HTTPException(
-            422, "Add a GitHub submission link before marking submitted."
-        )
-    if body.state == "completed" and not note:
-        raise HTTPException(
-            422, "Describe your completed contribution. Completion is self-reported."
-        )
+    state = body.state or row.state
+    if state not in transitions[row.state]:
+        raise HTTPException(409, "Invalid contribution status transition.")
+    evidence = row.evidence if body.evidence is None else body.evidence.strip()
+    note = row.note if body.note is None else body.note.strip()
     now = time.time()
+    status_changed = state != row.state
     events = [
         *row.events,
         {
-            "state": body.state,
+            "action": "status_changed" if status_changed else "details_updated",
+            "state": state,
             "time": now,
             "evidence": evidence,
             "note": note,
             "basis": "Self-reported",
         },
     ]
-    changed = db.execute(
-        update(Contribution)
-        .where(Contribution.id == row.id, Contribution.updated_at == row.updated_at)
-        .values(
-            state=body.state,
-            evidence=evidence,
-            note=note,
-            updated_at=now,
-            events=events,
+    try:
+        changed = db.execute(
+            update(Contribution)
+            .where(Contribution.id == row.id, Contribution.updated_at == row.updated_at)
+            .values(
+                state=state,
+                evidence=evidence,
+                note=note,
+                updated_at=now,
+                events=events,
+            )
         )
-    )
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            409, "Another contribution is already active for this issue."
+        ) from None
     if changed.rowcount != 1:
         db.rollback()
         raise HTTPException(409, "Contribution changed. Refresh before updating.")
     db.refresh(row)
     from app.events import deliver
 
+    if status_changed:
+        deliver(
+            db,
+            user.id,
+            f"activity:{row.id}:{row.updated_at}",
+            "Contribution "
+            + {"submitted": "in progress", "withdrawn": "removed from list"}.get(
+                row.state, row.state.replace("_", " ")
+            ),
+            db.get(Task, row.task_id).title,
+            "activity",
+        )
+    db.commit()
+    return activity_view(db, row)
+
+
+class ArchiveInput(BaseModel):
+    expected_version: float | None = None
+
+
+@router.post("/me/contributions/{activity_id}/archive")
+def archive_activity(activity_id: int, body: ArchiveInput, user: Actor, db: DB):
+    row = db.scalar(
+        select(Contribution)
+        .where(
+            Contribution.id == activity_id,
+            Contribution.user_id == user.id,
+        )
+        .with_for_update()
+    )
+    if not row:
+        raise HTTPException(404, "Contribution not found.")
+    if body.expected_version is not None and body.expected_version != row.updated_at:
+        raise HTTPException(
+            409, "This contribution changed. Refresh before removing it from the list."
+        )
+    if row.archived_at is not None:
+        return activity_view(db, row)
+    now = time.time()
+    changed = db.execute(
+        update(Contribution)
+        .where(
+            Contribution.id == row.id,
+            Contribution.user_id == user.id,
+            Contribution.updated_at == row.updated_at,
+        )
+        .values(
+            archived_at=now,
+            updated_at=now,
+            events=[
+                *row.events,
+                {
+                    "action": "archived",
+                    "state": row.state,
+                    "time": now,
+                    "basis": "Removed from personal list",
+                },
+            ],
+        )
+    )
+    if changed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(
+            409, "Contribution changed. Refresh before removing it from the list."
+        )
+    from app.events import deliver
+
     deliver(
         db,
         user.id,
-        f"activity:{row.id}:{row.updated_at}",
-        "Contribution " + row.state.replace("_", " "),
+        f"archive:{row.id}:{now}",
+        "Contribution removed from list",
         db.get(Task, row.task_id).title,
         "activity",
     )
     db.commit()
+    db.refresh(row)
     return activity_view(db, row)
 
 

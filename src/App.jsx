@@ -241,6 +241,7 @@ function route() {
 export default function App() {
   const [page, setPage] = useState(route);
   const [selectedProject, setSelectedProject] = useState('');
+  const [selectedContributionTask, setSelectedContributionTask] = useState(null);
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -250,7 +251,8 @@ export default function App() {
     messages: 0
   });
 
-  const go = p => {
+  const go = (p, taskId = null) => {
+    setSelectedContributionTask(p === 'participation' ? taskId : null);
     window.location.hash = '#/' + p;
   };
 
@@ -620,7 +622,7 @@ export default function App() {
             />
 
           ) : page === 'participation' ? (
-            <Participation onError={onError} />
+            <Participation onError={onError} selectedTask={selectedContributionTask} />
 
           ) : page === 'admin' ? (
             administrator ? (

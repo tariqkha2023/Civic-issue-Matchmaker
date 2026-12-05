@@ -64,7 +64,8 @@ def projection_context(db, user, task_ids=None):
             db.scalars(
                 select(Contribution.task_id).where(
                     Contribution.user_id == user.id,
-                    Contribution.state.in_(["interested", "in_progress", "submitted"]),
+                    Contribution.state.in_(["interested", "in_progress", "submitted", "completed"]),
+                    Contribution.archived_at.is_(None),
                 )
             )
         ),
