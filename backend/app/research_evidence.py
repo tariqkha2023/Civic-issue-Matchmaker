@@ -1,6 +1,7 @@
 """Snapshot-bound passages and deterministic reconstruction of research citations."""
 
 import re
+from bisect import bisect_left
 from collections import Counter
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -9,6 +10,7 @@ from app.civic_causes import canonical
 from app.research_schema import digest, validate_result
 
 SEGMENT_VERSION = "passages-v1"
+EVIDENCE_REVISION = "preserve-trailing-paragraph"
 
 
 class ReferencedExplanation(BaseModel):
@@ -32,6 +34,28 @@ class ReferencedResearch(BaseModel):
     uncertainties: list[str] = Field(max_length=8)
 
 
+def paragraph_spans(text):
+    # The ending character must be non-whitespace, as in the original matcher.
+    # Walk delimiters once to avoid backtracking across long Markdown blocks.
+    endings = [
+        match.start()
+        for match in re.finditer(r"\n[ \t]*\n|\Z", text)
+        if match.start() and not text[match.start() - 1].isspace()
+    ]
+    cursor = 0
+    nonspace = re.compile(r"\S")
+    while start := nonspace.search(text, cursor):
+        start = start.start()
+        index = bisect_left(endings, start + 2)
+        if index == len(endings):
+            if endings and endings[-1] == start + 1:
+                yield start, start + 1
+            break
+        end = endings[index]
+        yield start, end
+        cursor = end
+
+
 def evidence_payload(bundle):
     """Never normalize source text. Offsets are Unicode character offsets.
 
@@ -43,8 +67,9 @@ def evidence_payload(bundle):
     passages = []
     for index, source in enumerate(bundle["sources"]):
         text = source["text"]
-        for paragraph in re.finditer(r"\S(?:.*?\S)?(?=\n[ \t]*\n|\Z)", text, re.S):
-            start, end = paragraph.span()
+        # Trim only for finding boundaries. Quotes and offsets still index the
+        # unmodified snapshot, including for previously published passages.
+        for start, end in paragraph_spans(text.rstrip()):
             while start < end:
                 stop = min(start + 900, end)
                 if stop < end:

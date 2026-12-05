@@ -310,46 +310,59 @@ def project_context(fields):
     return {key: fields.get(key) for key in ["name", "mission", "languages", "topics"]}
 
 
-def extract(task, key, client, *, research_bundle=None, usage_out=None):
-    schema, prompt = InterpretationResult, SYSTEM_PROMPT
-    content = {"project": getattr(task, "project", {}), "issue": public_text(task)}
+def extraction_payload(task, research_bundle=None):
     if research_bundle is not None:
         from app.research_evidence import ReferencedResearch, evidence_payload
         from app.research_schema import SYSTEM_PROMPT as RESEARCH_PROMPT
 
         schema, prompt, content = ReferencedResearch, RESEARCH_PROMPT, evidence_payload(research_bundle)
+    else:
+        schema, prompt = InterpretationResult, SYSTEM_PROMPT
+        content = {"project": getattr(task, "project", {}), "issue": public_text(task)}
+    return {
+        "model": MODEL,
+        "max_tokens": MAX_OUTPUT_TOKENS,
+        "temperature": 0,
+        "provider": {
+            "require_parameters": True,
+            "sort": "latency",
+            "max_price": {"prompt": INPUT_CEILING, "completion": OUTPUT_CEILING},
+        },
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "issue_interpretation",
+                "strict": True,
+                "schema": schema.model_json_schema(),
+            },
+        },
+        "messages": [
+            {"role": "system", "content": prompt},
+            {
+                "role": "user",
+                "content": json.dumps(
+                    content,
+                    ensure_ascii=False,
+                ),
+            },
+        ],
+    }
+
+
+def extraction_headers(key):
+    return {"Authorization": f"Bearer {key}", "X-Title": "Civic Issue Matchmaker"}
+
+
+def extract(task, key, client, *, research_bundle=None, usage_out=None):
     response = client.post(
         "https://openrouter.ai/api/v1/chat/completions",
-        headers={"Authorization": f"Bearer {key}", "X-Title": "Civic Issue Matchmaker"},
-        json={
-            "model": MODEL,
-            "max_tokens": MAX_OUTPUT_TOKENS,
-            "temperature": 0,
-            "provider": {
-                "require_parameters": True,
-                "sort": "latency",
-                "max_price": {"prompt": INPUT_CEILING, "completion": OUTPUT_CEILING},
-            },
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "issue_interpretation",
-                    "strict": True,
-                    "schema": schema.model_json_schema(),
-                },
-            },
-            "messages": [
-                {"role": "system", "content": prompt},
-                {
-                    "role": "user",
-                    "content": json.dumps(
-                        content,
-                        ensure_ascii=False,
-                    ),
-                },
-            ],
-        },
+        headers=extraction_headers(key),
+        json=extraction_payload(task, research_bundle),
     )
+    return parse_extraction(response, usage_out)
+
+
+def parse_extraction(response, usage_out):
     if response.status_code != 200:
         # Never echo upstream bodies, headers, or request objects containing credentials.
         raise RuntimeError(

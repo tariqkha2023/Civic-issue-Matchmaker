@@ -1,9 +1,11 @@
 """Research collection, cost limits and real Discover integration, with no network."""
 
+import asyncio
 import base64
 import copy
 import json
 import time
+from threading import Barrier
 
 import httpx
 import pytest
@@ -12,8 +14,14 @@ from sqlalchemy.orm import Session
 from test_mvp import register, seed
 
 from app.enrichment import MODEL, effective_metadata
-from app.research import run
+from app.research import (
+    compact_evidence_labels,
+    restore_evidence_labels,
+    retryable_attempt,
+    run,
+)
 from app.research_collect import Collector
+from app.research_evidence import EVIDENCE_REVISION
 from app.research_schema import current_research, digest, validate_result
 from app.store import IssueResearch, ResearchRun, Task
 
@@ -142,7 +150,7 @@ def test_rejects_private_repo_redirect_and_external_links(db_engine):
     ids = seed(db_engine)
     with Session(db_engine) as db:
         task = db.get(Task, ids[0])
-        task.description += " https://127.0.0.1/secret https://evil.test/docs https://github.com/other/private/blob/main/key"
+        task.description += " https://127.0.0.1/secret https://evil.test/docs https://github.com/other/private/blob/main/key https://[malformed"
         db.commit()
     assert collect(db_engine, ids[:1])["collected"] == 1
     for response in [
@@ -442,3 +450,120 @@ def test_researched_filter_excludes_collection_only_missing_and_stale_background
         db.commit()
     assert client.get('/api/recommendations', params=params).json()['total'] == 0
     assert client.get('/api/recommendations').json()['total'] == 3
+
+
+def test_parallel_interpretation_overlaps_requests_and_saves_each_result(
+    db_engine, monkeypatch
+):
+    ids = seed(db_engine)[:2]
+    assert collect(db_engine, ids)["collected"] == 2
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    both_requests = Barrier(2, timeout=5)
+
+    def provider(request):
+        assert request.url.host == "openrouter.ai"
+        payload = json.loads(json.loads(request.content)["messages"][1]["content"])
+        both_requests.wait()
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {"message": {"content": json.dumps(reference_output(payload))}}
+                ]
+            },
+        )
+
+    result = run(
+        "interpret",
+        budget=2,
+        task_ids=ids,
+        db_engine=db_engine,
+        transport=httpx.MockTransport(provider),
+        concurrency=2,
+    )
+    assert result["attempted"] == result["accepted"] == 2
+    with Session(db_engine) as db:
+        for task_id in ids:
+            assert db.get(IssueResearch, task_id).fields["status"] == "accepted"
+
+
+def test_parallel_collection_overlaps_discussions_and_reuses_shared_documents(db_engine):
+    ids = seed(db_engine)[:2]
+    simultaneous_comments = Barrier(2, timeout=5)
+    readme_requests = []
+
+    def handler(request):
+        path = request.url.path
+        if path.endswith("/readme"):
+            readme_requests.append(path)
+        elif path.endswith("/comments"):
+            simultaneous_comments.wait()
+        return github(request)
+
+    result = run(
+        "collect",
+        task_ids=ids,
+        db_engine=db_engine,
+        transport=httpx.MockTransport(handler),
+        concurrency=2,
+    )
+    assert result["collected"] == 2
+    assert len(readme_requests) == 1
+    with Session(db_engine) as db:
+        for task_id in ids:
+            bundle = db.get(IssueResearch, task_id).fields["bundle"]
+            assert {source["kind"] for source in bundle["sources"]} == {
+                "issue", "file", "comments"
+            }
+
+
+def test_paced_async_interpretation_overlaps_and_persists(db_engine, monkeypatch):
+    ids = seed(db_engine)[:2]
+    assert collect(db_engine, ids)["collected"] == 2
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    active = 0
+    peak = 0
+
+    async def provider(request):
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        await asyncio.sleep(0.15)
+        active -= 1
+        payload = json.loads(json.loads(request.content)["messages"][1]["content"])
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": json.dumps(reference_output(payload))}}]},
+        )
+
+    result = run(
+        "interpret",
+        budget=2,
+        task_ids=ids,
+        db_engine=db_engine,
+        transport=httpx.MockTransport(provider),
+        concurrency=100,
+    )
+    assert peak == result["accepted"] == 2
+
+def test_evidence_repair_retries_only_old_rejections():
+    old = {
+        "status": "rejected",
+        "diagnostics": [{"category": "missing_original_issue_evidence"}],
+    }
+    assert retryable_attempt(old)
+    assert not retryable_attempt({**old, "attempt_evidence_revision": EVIDENCE_REVISION})
+    assert not retryable_attempt({**old, "status": "accepted"})
+
+
+def test_compact_labels_restore_only_evidence_from_that_request():
+    payload = {"messages": [{}, {"content": json.dumps({
+        "evidence": [{"id": "snapshot-passage-a"}, {"id": "snapshot-passage-b"}],
+    })}]}
+    references = compact_evidence_labels(payload)
+    assert [p["id"] for p in json.loads(payload["messages"][1]["content"])["evidence"]] == [
+        "P1", "P2",
+    ]
+    raw = json.dumps({"summary": {"evidence_ids": ["P2", "P9", "snapshot-passage-a"]}})
+    restored = json.loads(restore_evidence_labels(raw, references))
+    assert restored["summary"]["evidence_ids"] == ["snapshot-passage-b", "", ""]

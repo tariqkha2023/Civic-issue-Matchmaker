@@ -2,6 +2,7 @@
 
 import copy
 import json
+import re
 
 import httpx
 import pytest
@@ -13,6 +14,7 @@ from app.research import reservation, run
 from app.research_evidence import (
     ResearchValidationError,
     evidence_payload,
+    paragraph_spans,
     resolve_references,
 )
 from app.research_schema import current_research
@@ -243,3 +245,25 @@ def test_malformed_provider_envelope_is_audited_without_leaking_body(
         row = db.get(IssueResearch, ids[0])
         assert row.fields["diagnostics"][0]["category"] == "invalid_provider_response"
         assert "sensitive-provider-body" not in json.dumps(row.fields)
+
+
+@pytest.mark.parametrize("text", [
+    "a\n\na", "a\n\n b\n\n", "paragraph with trailing spaces  \n\nnext",
+    "\n\nsource title\r\n\r\nbody\n\n", "source " * 100 + " ",
+])
+def test_paragraph_offsets_match_existing_evidence(text):
+    old = re.finditer(r"\S(?:.*?\S)?(?=\n[ \t]*\n|\Z)", text, re.S)
+    assert list(paragraph_spans(text)) == [match.span() for match in old]
+
+
+def test_evidence_keeps_original_issue_with_trailing_whitespace():
+    text = "Add a keyboard shortcut for opening the map editor. \r\n"
+    issue_url = "https://github.com/civic/map/issues/1"
+    bundle = {
+        "issue_url": issue_url,
+        "sources": [{"url": issue_url, "kind": "issue", "text": text}],
+    }
+    passage, = evidence_payload(bundle)["evidence"]
+    assert passage["source_type"] == "original_issue"
+    assert passage["text"] == text.rstrip()
+    assert passage["text"] == text[passage["start"]:passage["end"]]

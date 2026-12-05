@@ -74,16 +74,19 @@ PYTHONPATH=backend backend/.venv/bin/python -m app.research interpret --limit 20
 Do not paste keys into source code or commit them. No key is needed for browsing.
 There is no paid action attached to a page load, search, background worker or admin
 status request. Jobs select enabled public GitHub sources and open issues, with a
-maximum of 100 attempted issues per invocation. Selection rotates through repositories
+maximum of 1,000 attempted issues per invocation. Selection rotates through repositories
 in descending task-ID order; it is a varied deterministic batch, not a random sample.
 Default selection skips issues already covered by the saved human research. Explicit
 `--task-id` selection permits collecting those issues for comparison.
 
-Interpretation requires an explicit $0.001–$2 budget. Each request reserves its full
+Interpretation requires an explicit finite budget of at least $0.001. Each request reserves its full
 conservative ceiling before submission. The ledger reports reserved ceilings, not
-exact invoices. Requests are sequential, capped at 3,000 output tokens and use the
-existing provider price caps. Provider failures stop the job and retain the full
-reservation because a failed response could still have incurred a charge. A lease
+exact invoices. Interpretation defaults to one request at a time. Set
+`--concurrency 1..600` to run parallel interpretation waves while retaining the same budget,
+3,000-token output cap, and provider price caps. The runner reserves the entire
+wave before dispatch and saves results as they finish. At 100 or more concurrent
+requests, the CLI uses paced asynchronous HTTP/2 connections. A provider failure stops new waves and preserves completed
+results and reservations for requests already dispatched. A lease
 prevents concurrent research jobs. Account spending limits remain a useful extra cap.
 
 ## Freshness and retries

@@ -3,6 +3,7 @@
 import base64
 import re
 import time
+from threading import Lock
 from urllib.parse import quote, unquote, urlparse
 
 import httpx
@@ -70,6 +71,15 @@ class Collector:
         ):
             self.seen[url] = old.fields
             return old.fields
+        fields = self.fetch_document(repo, suffix, url, kind)
+        if old is None:
+            old = ResearchDocument(url=url)
+            self.db.add(old)
+        old.fields = fields
+        self.seen[url] = fields
+        return fields
+
+    def fetch_document(self, repo, suffix, url, kind):
         data = self.read(repo + suffix)
         if kind == "file":
             if (
@@ -87,19 +97,13 @@ class Collector:
             text = str(data.get("title") or "") + "\n" + str(data.get("body") or "")
         if "\x00" in text:
             raise CollectionError("Source is not readable text")
-        fields = {
+        return {
             "url": url,
             "text": text[:MAX_TEXT],
             "fetched_at": time.time(),
             "truncated": len(text) > MAX_TEXT,
             "kind": kind,
         }
-        if old is None:
-            old = ResearchDocument(url=url)
-            self.db.add(old)
-        old.fields = fields
-        self.seen[url] = fields
-        return fields
 
     def collect(self, task, repo, project):
         self.public(repo)
@@ -136,7 +140,11 @@ class Collector:
             dict.fromkeys(re.findall(r'https://[^\s<>"\)]+', task.description))
         )
         for link in links:
-            parsed = urlparse(link)
+            try:
+                parsed = urlparse(link)
+            except ValueError:
+                limitations.append("A malformed source link was skipped.")
+                continue
             if parsed.netloc != "github.com" or parsed.query:
                 continue
             path = unquote(parsed.path)
@@ -193,3 +201,36 @@ class Collector:
             "expires_at": min(s["fetched_at"] for s in sources) + MAX_AGE,
             "limitations": limitations,
         }
+
+
+class ParallelCollector(Collector):
+    """Fetch independent public documents concurrently without sharing a DB session."""
+
+    def __init__(self, client, documents, refresh=False):
+        super().__init__(None, client, refresh)
+        self.documents = {} if refresh else documents
+        self.failures = set()
+        self.guard = Lock()
+        self.repository_lock = Lock()
+        self.document_locks = {}
+
+    def public(self, repo):
+        with self.repository_lock:
+            super().public(repo)
+
+    def document(self, repo, suffix, url, kind):
+        with self.guard:
+            lock = self.document_locks.setdefault(url, Lock())
+        with lock:
+            fields = self.documents.get(url)
+            if fields and fields["fetched_at"] + MAX_AGE > time.time():
+                return fields
+            if url in self.failures:
+                raise CollectionError("Source was unavailable in this run")
+            try:
+                fields = self.fetch_document(repo, suffix, url, kind)
+            except CollectionError:
+                self.failures.add(url)
+                raise
+            self.documents[url] = fields
+            return fields
