@@ -7,6 +7,7 @@ The basic processing entry point is retired; stored caches remain intact.
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import time
@@ -309,14 +310,14 @@ def project_context(fields):
     return {key: fields.get(key) for key in ["name", "mission", "languages", "topics"]}
 
 
-def extract(task, key, client, *, research_bundle=None):
+def extract(task, key, client, *, research_bundle=None, usage_out=None):
     schema, prompt = InterpretationResult, SYSTEM_PROMPT
     content = {"project": getattr(task, "project", {}), "issue": public_text(task)}
     if research_bundle is not None:
+        from app.research_evidence import ReferencedResearch, evidence_payload
         from app.research_schema import SYSTEM_PROMPT as RESEARCH_PROMPT
-        from app.research_schema import ResearchResult
 
-        schema, prompt, content = ResearchResult, RESEARCH_PROMPT, research_bundle
+        schema, prompt, content = ReferencedResearch, RESEARCH_PROMPT, evidence_payload(research_bundle)
     response = client.post(
         "https://openrouter.ai/api/v1/chat/completions",
         headers={"Authorization": f"Bearer {key}", "X-Title": "Civic Issue Matchmaker"},
@@ -356,6 +357,15 @@ def extract(task, key, client, *, research_bundle=None):
         )
     data = response.json()
     usage = data.get("usage", {})
+    if usage_out is not None:
+        # Whitelist numeric usage only; never retain upstream bodies or credentials.
+        for name in ("prompt_tokens", "completion_tokens", "total_tokens", "cost"):
+            value = usage.get(name)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0:
+                usage_out[name] = value
+        reason = data["choices"][0].get("finish_reason")
+        if reason in ("stop", "length", "content_filter", "error"):
+            usage_out["finish_reason"] = reason
     # Conservative provider ceilings; actual cost is used when supplied.
     estimate = (
         usage.get("prompt_tokens", 0) * INPUT_CEILING / 1e6

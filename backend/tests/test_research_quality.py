@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_mvp import register, seed
-from test_research import collect, output, save_result
+from test_research import collect, reference_output, save_result
 from test_roles_participation import grant
 
 from app.enrichment import MODEL, fingerprint, interpret_requirements
@@ -178,8 +178,8 @@ def test_request_validated_replacement_and_explicit_restore(
     monkeypatch.setenv("OPENROUTER_API_KEY", "mock-key")
     monkeypatch.setattr(
         "app.research.extract",
-        lambda task, key, client, research_bundle: (
-            json.dumps(output(research_bundle)),
+        lambda task, key, client, research_bundle, usage_out: (
+            json.dumps(reference_output(research_bundle)),
             0,
         ),
     )

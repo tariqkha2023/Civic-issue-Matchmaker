@@ -72,6 +72,23 @@ def output(bundle):
     }
 
 
+def reference_output(bundle):
+    from app.research_evidence import evidence_payload
+
+    payload = bundle if "evidence" in bundle else evidence_payload(bundle)
+    issue = next(p for p in payload["evidence"] if p["source_type"] == "original_issue")
+    context = next(p for p in payload["evidence"] if p["source_type"] != "original_issue")
+    return {
+        "summary": {"text": "Improve the transit service.", "evidence_ids": [issue["id"]]},
+        "background": {"text": "Residents use this software to plan accessible bus journeys.", "evidence_ids": [context["id"]]},
+        "motivation": None,
+        "work": {"text": "Improve the transit API.", "evidence_ids": [issue["id"]]},
+        "skills": [{"name": "python", "text": "Python may help implement the requested API work.", "evidence_ids": [issue["id"]]}],
+        "causes": [],
+        "uncertainties": ["Uncertain deployment arrangements."],
+    }
+
+
 def collect(db_engine, ids, handler=github):
     return run(
         "collect",
@@ -201,7 +218,7 @@ def test_budget_key_requirement_provider_failure_and_resume(db_engine, monkeypat
         return httpx.Response(
             200,
             json={
-                "choices": [{"message": {"content": json.dumps(output(bundle))}}],
+                "choices": [{"message": {"content": json.dumps(reference_output(bundle))}}],
                 "usage": {},
             },
         )

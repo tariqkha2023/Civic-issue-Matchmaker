@@ -250,8 +250,10 @@ def test_research_version_upgrade_reuses_bundle_preserves_old_explanation(db_eng
     def provider(request):
         payload = json.loads(request.content)
         assert 'civic causes' in payload['messages'][0]['content']
-        result = output(bundle)
-        result['causes'] = [cause(bundle, 'transportation')]
+        from test_research import reference_output
+        result = reference_output(bundle)
+        result['causes'] = [{'name': 'transportation', 'text': 'Supports transit services.',
+                             'evidence_ids': result['summary']['evidence_ids']}]
         return httpx.Response(200, json={'choices': [{'message': {'content': json.dumps(result)}}], 'usage': {}})
 
     assert run('interpret', budget=0.10, task_ids=ids[:1], db_engine=db_engine,
@@ -262,4 +264,6 @@ def test_research_version_upgrade_reuses_bundle_preserves_old_explanation(db_eng
         row = db.get(IssueResearch, ids[0])
         assert row.fields['bundle'] == bundle
         assert row.fields['result_version'] == RESULT_VERSION
+        assert row.fields['result_history'][0]['result'] == old['result']
+        assert row.fields['result_history'][0]['bundle'] == bundle
         assert current_research(db.get(Task, ids[0]), row, {})['causes'][0]['name'] == 'transportation'

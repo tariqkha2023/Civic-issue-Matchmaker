@@ -23,14 +23,18 @@ from app.enrichment import (
 from app.github_sync import acquire, release
 from app.migrations import migrate
 from app.research_collect import CollectionError, Collector
+from app.research_evidence import (
+    ReferencedResearch,
+    ResearchValidationError,
+    evidence_payload,
+    resolve_references,
+)
 from app.research_schema import (
     RESULT_VERSION,
     SYSTEM_PROMPT,
     VERSION,
-    ResearchResult,
     digest,
     source_hash,
-    validate_result,
 )
 from app.store import (
     IssueResearch,
@@ -46,9 +50,9 @@ from app.store import (
 def reservation(bundle):
     return (
         (
-            len(json.dumps(bundle).encode())
+            len(json.dumps(evidence_payload(bundle), ensure_ascii=False).encode())
             + len(SYSTEM_PROMPT.encode())
-            + len(json.dumps(ResearchResult.model_json_schema()).encode())
+            + len(json.dumps(ReferencedResearch.model_json_schema()).encode())
             + 2000
         )
         * INPUT_CEILING
@@ -83,6 +87,10 @@ def run(
         "rejected": 0,
         "skipped": 0,
         "cost_upper_estimate": 0.0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "reported_cost": 0.0,
+        "discarded_fields": 0,
     }
     with (
         Session(db_engine) as db,
@@ -94,6 +102,7 @@ def run(
             fields={
                 "kind": "context_research",
                 "version": VERSION,
+                "interpretation_version": RESULT_VERSION,
                 "started_at": time.time(),
                 "status": "running",
                 "budget": budget,
@@ -102,6 +111,7 @@ def run(
         db.add(ledger)
         db.commit()
         status = "finished"
+        outcomes = []
         try:
             stmt = (
                 select(Task, Repository)
@@ -117,10 +127,16 @@ def run(
                 stmt = stmt.where(Task.id.in_(task_ids))
             from app.store import ResearchControl
 
-            controls = {r.task_id: r.fields for r in db.scalars(select(ResearchControl))}
+            controls = {
+                r.task_id: r.fields for r in db.scalars(select(ResearchControl))
+            }
             groups = {}
             for task, repo in db.execute(stmt):
-                if not task_ids and reviewed_context(task) and controls.get(task.id, {}).get("state") != "requested":
+                if (
+                    not task_ids
+                    and reviewed_context(task)
+                    and controls.get(task.id, {}).get("state") != "requested"
+                ):
                     stats["skipped"] += 1
                     continue
                 groups.setdefault(repo.id, []).append((task, repo))
@@ -148,7 +164,7 @@ def run(
                         not fresh
                         or (
                             data.get("attempt_hash") == digest(bundle)
-                            and data.get("model") == MODEL
+                            and data.get("attempt_model", data.get("model")) == MODEL
                             and data.get("attempt_version") == RESULT_VERSION
                             and data.get("attempt_request_id") == request_id
                         )
@@ -176,6 +192,18 @@ def run(
                             KeyError,
                         ):
                             stats["rejected"] += 1
+                            outcomes.append(
+                                {
+                                    "task_id": task.id,
+                                    "status": "rejected",
+                                    "diagnostics": [
+                                        {
+                                            "field": "collection",
+                                            "category": "collection_failed",
+                                        }
+                                    ],
+                                }
+                            )
                             continue
                         if row is None:
                             row = IssueResearch(task_id=task.id)
@@ -192,27 +220,60 @@ def run(
                         stats["cost_upper_estimate"] += reserve
                         ledger.fields = {**ledger.fields, **stats}
                         db.commit()
+                        usage = {}
+                        diagnostics = []
+                        outcome = "rejected"
                         try:
                             raw, _cost = extract(
-                                task, key, client, research_bundle=bundle
+                                task,
+                                key,
+                                client,
+                                research_bundle=bundle,
+                                usage_out=usage,
                             )
-                        except (RuntimeError, ValueError, httpx.HTTPError, KeyError):
+                        except (RuntimeError, httpx.HTTPError):
                             status = "provider_error"
-                            break
-                        try:
-                            result = validate_result(json.loads(raw), bundle)
-                        except (ValueError, TypeError, KeyError):
-                            row.fields = {
-                                **data,
-                                "attempt_hash": digest(bundle),
-                                "attempt_version": RESULT_VERSION,
-                                "attempt_request_id": request_id,
-                                "status": "rejected",
-                                "model": MODEL,
-                            }
-                            stats["rejected"] += 1
+                            diagnostics = [
+                                {"field": "response", "category": "provider_error"}
+                            ]
+                            result = None
+                        except (
+                            ValueError,
+                            KeyError,
+                            TypeError,
+                            IndexError,
+                            AttributeError,
+                        ):
+                            status = "provider_error"
+                            diagnostics = [
+                                {
+                                    "field": "response",
+                                    "category": "invalid_provider_response",
+                                }
+                            ]
+                            result = None
                         else:
-                            # Reject a result if the source changed while waiting for the provider.
+                            try:
+                                result, diagnostics = resolve_references(
+                                    json.loads(raw), bundle
+                                )
+                            except json.JSONDecodeError:
+                                result = None
+                                diagnostics = [
+                                    {"field": "response", "category": "invalid_json"}
+                                ]
+                            except ResearchValidationError as error:
+                                result = None
+                                diagnostics = error.diagnostics
+                            except (ValueError, TypeError, KeyError):
+                                result = None
+                                diagnostics = [
+                                    {
+                                        "field": "response",
+                                        "category": "invalid_structure",
+                                    }
+                                ]
+                        if result is not None:
                             db.refresh(task)
                             if settings:
                                 db.refresh(settings)
@@ -222,10 +283,39 @@ def run(
                             if bundle["source_hash"] != source_hash(
                                 task, current_project
                             ):
-                                stats["rejected"] += 1
-                                continue
+                                result = None
+                                diagnostics.append(
+                                    {"field": "bundle", "category": "source_changed"}
+                                )
+                        if result is None:
                             row.fields = {
                                 **data,
+                                "attempt_hash": digest(bundle),
+                                "attempt_version": RESULT_VERSION,
+                                "attempt_request_id": request_id,
+                                "status": "rejected",
+                            }
+                            stats["rejected"] += 1
+                        else:
+                            history = list(data.get("result_history", []))
+                            if "result" in data:
+                                history.append(
+                                    {
+                                        key: data.get(key)
+                                        for key in (
+                                            "result",
+                                            "result_hash",
+                                            "result_version",
+                                            "model",
+                                            "generated_at",
+                                            "request_id",
+                                            "bundle",
+                                        )
+                                    }
+                                )
+                            row.fields = {
+                                **data,
+                                "result_history": history,
                                 "result": result,
                                 "result_hash": digest(bundle),
                                 "result_version": RESULT_VERSION,
@@ -238,12 +328,43 @@ def run(
                                 "request_id": request_id,
                             }
                             stats["accepted"] += 1
+                            outcome = "accepted"
+                            stats["discarded_fields"] += len(diagnostics)
+                        attempt = {
+                            "task_id": task.id,
+                            "status": outcome,
+                            "version": RESULT_VERSION,
+                            "bundle_hash": digest(bundle),
+                            "time": time.time(),
+                            "diagnostics": diagnostics,
+                            "usage": usage,
+                            "cost_upper_estimate": reserve,
+                        }
+                        row.fields = {
+                            **row.fields,
+                            "diagnostics": diagnostics,
+                            "attempt_model": MODEL,
+                            "attempts": [*data.get("attempts", []), attempt],
+                        }
+                        outcomes.append(attempt)
+                        stats["prompt_tokens"] += usage.get("prompt_tokens", 0)
+                        stats["completion_tokens"] += usage.get("completion_tokens", 0)
+                        stats["reported_cost"] += usage.get("cost", 0)
                     ledger.fields = {**ledger.fields, **stats}
                     db.get(JobLease, "context-research").expires_at = time.time() + 900
                     db.commit()
-                    print(f"Issue {task.id}: {mode} saved", flush=True)
+                    print(
+                        f"Issue {task.id}: {mode} "
+                        + (outcome if mode == "interpret" else "saved"),
+                        flush=True,
+                    )
+                    if status != "finished":
+                        break
                 if stats["attempted"] >= limit or status != "finished":
                     break
+        except (KeyboardInterrupt, SystemExit):
+            status = "interrupted"
+            raise
         except Exception:
             status = "failed"
             raise
@@ -255,6 +376,7 @@ def run(
                 **stats,
                 "status": status,
                 "finished_at": time.time(),
+                "outcomes": outcomes,
             }
             db.commit()
             release(db, "context-research")

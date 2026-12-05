@@ -179,3 +179,51 @@ Cards show only available researched sections. Without research, they show origi
 Discover displays validated research background under “What this project does”; it does not use the configured mission or the historical `review.project` value. Without a researched background, the section is omitted. Other available researched sections and expandable source citations remain accessible.
 
 “Your match” displays the existing score and matched skills/interests without internal formulas or provenance diagnostics. The matched civic-interest list uses the same canonical vocabulary as scoring. A scored card shows “Limited information available for this match” when evidence availability is unknown or below its full value, or fewer than two distinct assessed skills exist. This is an evidence-sparsity notice, not a confidence estimate; it never changes a score and does not certify other matches as reliable. Diagnostic fields remain in the API and the existing administrative infrastructure.
+
+## Deterministic evidence references (interpretation v4)
+
+`context-interpretation-v4` separates interpretation from quotation copying. Before
+requests, Python derives `passages-v1` from the existing collected bundle. It
+prefers paragraphs, then sentence/newline/word boundaries for long passages, capped
+at 900 characters. Markdown and code stay verbatim. Each passage includes its source
+URL, type, character offsets and an ID containing the bundle snapshot fingerprint.
+Short fragments below the existing citation minimum are omitted. Changed snapshots
+have different reference namespaces. The prompt contains passages once, not a second
+copy of full documents.
+
+The provider returns `text` and `evidence_ids` for explanations and suggestions.
+It cannot supply quotation text or arbitrary source URLs. Python resolves IDs only
+against the request bundle, reconstructs existing `source`/`quote` citations, and
+runs the original evidence and skill/cause grounding checks. Unknown IDs are never
+repaired by fuzzy matching or substituted passages.
+
+New results require a summary citing the original issue and a background citing
+additional collected context. Missing/invalid required explanations reject results.
+Invalid optional motivation/work fields are omitted; invalid or unsupported skills
+and civic causes are dropped individually. Removing optional fields never bypasses
+minimum publication requirements. A valid reference establishes that text exists,
+**not** that it entails every generated claim. Human review and administrator
+quarantine remain necessary.
+
+Persisted results retain the existing citation shape; Discover needs no new renderer.
+Versionless, v2 and v3 results remain readable under existing checks; v4's stricter
+required-field rule does not retroactively reject them. Source hash, bundle hash,
+model, expiry and administrative suppression checks still apply. No migration or
+bulk invalidation is needed. A v4 attempt may reuse a fresh older bundle. Failed
+upgrades preserve old results; successful replacements archive the previous result
+and bundle in `result_history`. Flagged replacements need administrator restoration.
+
+Issue research JSON records an `attempts` history and latest `diagnostics`. The
+existing administrator research-run audit records per-issue outcomes, invalid-ID,
+structure and missing-evidence categories, discarded optional suggestions, and
+whitelisted provider token usage and reported cost. No raw provider bodies, headers
+or credentials are stored in diagnostics. Historical attempts without diagnostics
+cannot be retrospectively assigned a specific cause. Provider failures stop runs;
+interruptions are recorded as interrupted. Reservations cover the actual passage
+payload, schema, prompt and output ceiling. Provider-reported cost is telemetry when
+supplied; the conservative reserved ceiling remains the spending guard, not an invoice.
+
+Do not equate acceptance with factual accuracy. Review claims against their cited
+passages, particularly definitions and implied beneficiaries, before expanding a
+trial. Research remains local database data; pushing code does not distribute a
+user's database or generated research.

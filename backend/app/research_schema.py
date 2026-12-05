@@ -12,7 +12,7 @@ from app.civic_causes import CAUSE_PROMPT, canonical, supported
 
 VERSION = "context-research-v1"
 PREVIOUS_RESULT_VERSION = "context-interpretation-v2"
-RESULT_VERSION = "context-interpretation-v3"
+RESULT_VERSION = "context-interpretation-v4"
 MAX_AGE = 30 * 86400
 
 
@@ -130,12 +130,19 @@ def current_research(task, row, project, *, bypass_suppression=False):
         ):
             return None
         version = data.get("result_version")
-        if version not in (None, PREVIOUS_RESULT_VERSION, RESULT_VERSION):
+        if version not in (None, PREVIOUS_RESULT_VERSION, "context-interpretation-v3", RESULT_VERSION):
             return None
         raw = dict(data["result"])
         if version is None:
             raw.pop("causes", None)  # v1 explanations survive; no retroactive inference.
-        return validate_result(raw, bundle)
+        result = validate_result(raw, bundle)
+        if version == RESULT_VERSION and (
+            not result["summary"] or not result["background"]
+            or not any(c["source"] == bundle["issue_url"] for c in result["summary"]["citations"])
+            or not any(c["source"] != bundle["issue_url"] for c in result["background"]["citations"])
+        ):
+            return None
+        return result
     except (KeyError, TypeError, ValueError):
         return None
 
@@ -198,8 +205,14 @@ original issue text. Do not present a title rewrite or issue-only paraphrase as 
 If collected references add no useful context, leave explanations null; the result
 will not qualify for contributor-facing research.
 Motivation explains the problem; work explains requested activities, not an invented solution.
-Each non-null explanation needs citations with exact contiguous quotes and source URLs
-from the supplied sources. Summary, motivation and work must each cite the ORIGINAL
+Each non-null explanation must contain evidence_ids selected from the supplied evidence.
+Do not return quotations, citations, URLs, or invented evidence identifiers. Python
+will attach exact original passages. Select only passages that actually support the
+explanation, not merely passages about the same project. Evidence IDs prove location,
+not truth. Summary and background are required for a publishable result; background
+must cite meaningful external context beyond the original issue. If these cannot be
+supported, use null rather than fabricate an explanation.
+Summary, motivation and work must each cite the ORIGINAL
 ISSUE, even when documentation helps interpret it. Project capabilities do not prove
 that this task requests them. Distinguish actual requests from discussion proposals.
 Suggested skills must cite an activity in the original issue and explain the inference.
@@ -207,4 +220,4 @@ Never infer a specific technology simply because the project uses it. Skills are
 suggestions, not verified requirements. Do not estimate hours, experience or readiness.
 Use null for unsupported fields. State missing context and conflicting evidence explicitly.
 Respect collection limitations. Do not claim all documentation or discussion was read.
-""" + "\nReturn causes as objects with name, text (explanation), and citations. " + CAUSE_PROMPT
+""" + "\nReturn causes as objects with name, text (explanation), and evidence_ids. " + CAUSE_PROMPT
