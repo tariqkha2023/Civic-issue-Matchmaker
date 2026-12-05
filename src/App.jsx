@@ -35,16 +35,13 @@ function AboutProject() {
         <div className="panel" style={{ padding: 24, marginBottom: 20 }}>
           <h2>What Is Civic Issue Matchmaker?</h2>
           <p>
-            Civic Issue Matchmaker is a Senior Design project
-            developed at Florida Atlantic University.
-            It connects volunteers with open-source civic
-            technology projects based on their technical
-            skills, interests, and experience.
+            Civic Issue Matchmaker is a Senior Design project developed at Florida Atlantic University. It connects volunteers with open-source civic technology projects based on their technical skills and civic interests.
           </p>
           <p>
-            The application makes it easier for contributors
-            to discover meaningful GitHub issues and
-            participate in projects that benefit communities.
+            The application helps contributors discover, understand, and participate in projects that benefit communities, as well as other open-source projects.
+          </p>
+          <p>
+            The project incorporates AI to help uncover additional context when original GitHub postings do not provide sufficient information.
           </p>
         </div>
 
@@ -52,35 +49,36 @@ function AboutProject() {
           <h2>Project Objectives</h2>
           <ul>
             <li>Connect volunteers with civic technology projects.</li>
-            <li>Recommend GitHub issues based on technical skills.</li>
-            <li>Make open-source contribution opportunities easier to find.</li>
-            <li>Help contributors discover opportunities in independent civic projects.</li>
-            <li>Provide tools for project and user management.</li>
+            <li>Make open-source contribution opportunities easier to find and understand.</li>
+            <li>Recommend opportunities based on technical skills and civic interests.</li>
+            <li>Provide additional context through AI-assisted research.</li>
+            <li>Encourage meaningful participation in civic technology.</li>
           </ul>
         </div>
 
         <div className="panel" style={{ padding: 24, marginBottom: 20 }}>
           <h2>How the Application Works</h2>
           <ol>
-            <li>Users register and create a contributor profile.</li>
-            <li>They provide their technical skills and interests.</li>
-            <li>The application searches civic-tech GitHub issues.</li>
-            <li>Matching features recommend suitable opportunities.</li>
-            <li>Users can save issues and track contributions.</li>
-            <li>Maintainers review metadata and administrators manage access.</li>
+            <li>Contributors register and create a profile.</li>
+            <li>They provide their technical skills and civic interests.</li>
+            <li>The application collects and organizes civic-tech GitHub issues.</li>
+            <li>AI-assisted research provides additional project and issue context where available.</li>
+            <li>Matching features help contributors identify suitable opportunities.</li>
+            <li>Contributors can save issues, visit the original GitHub postings, and track their contributions.</li>
           </ol>
         </div>
 
         <div className="panel" style={{ padding: 24, marginBottom: 20 }}>
           <h2>Main Features</h2>
           <ul>
-            <li>Registration and login</li>
+            <li>Contributor profiles</li>
             <li>GitHub issue search and filtering</li>
-            <li>AI-assisted matching and recommendations</li>
+            <li>AI-assisted project and issue research</li>
+            <li>Personalized matching and recommendations</li>
+            <li>Distinction between original GitHub information and AI-generated insights</li>
             <li>Saved issues and contribution tracking</li>
-            <li>Notifications and messaging</li>
-            <li>Maintainer metadata review</li>
-            <li>Administrator user and role management</li>
+            <li>Notifications and Contact Support</li>
+            <li>Administrative and research quality controls</li>
           </ul>
         </div>
 
@@ -90,7 +88,8 @@ function AboutProject() {
           <p><strong>Backend:</strong> Python, FastAPI</p>
           <p><strong>Database:</strong> SQLite for local development</p>
           <p><strong>External Integration:</strong> GitHub API</p>
-          <p><strong>Matching:</strong> AI-assisted issue enrichment</p>
+          <p><strong>AI Research:</strong> Large language models through OpenRouter</p>
+          <p><strong>Matching:</strong> Weighted technical skills (80%) and civic interests (20%), with reduced weight for AI-inferred information</p>
           <p><strong>Version Control:</strong> Git and GitHub</p>
         </div>
       </section>
