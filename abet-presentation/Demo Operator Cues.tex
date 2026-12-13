@@ -1,0 +1,77 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=.63in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,unicode-math,lmodern}
+\setmainfont[Ligatures=TeX,UprightFont={Lato Regular},BoldFont={Lato Bold},ItalicFont={Lato Italic},BoldItalicFont={Lato Bold Italic}]{Lato}
+\usepackage{xcolor,booktabs,array,fancyhdr}
+\definecolor{CivicGreen}{HTML}{19594F}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Civic Issue Matchmaker}
+\fancyhead[R]{\small Operator copy}
+\fancyfoot[R]{\small\thepage\ / 2}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.38}
+\newcommand{\tabone}{\textbf{Tab 1}}
+\newcommand{\tabtwo}{\textbf{Tab 2}}
+\newcommand{\tabthree}{\textbf{Tab 3}}
+\newcommand{\speaker}[1]{\par\vspace{7pt}{\large\bfseries\color{CivicGreen}#1}\par\vspace{2pt}}
+\newcommand{\cue}[3]{\par\noindent\textbf{#1}\hfill\textbf{#2}\par\nopagebreak #3\par}
+\newcommand{\say}[1]{\par\noindent\textcolor{CivicGreen}{\textbf{SAY}}\enspace #1\par}
+\begin{document}
+{\LARGE\bfseries\color{CivicGreen}Demo operator cues}\par
+\textbf{Switch on the spoken lines below.}
+\textbf{Tab 1} is Contributor on \textbf{About This Project}.
+\textbf{Tab 2} is Administrator on \textbf{Administration}.
+\textbf{Tab 3} is GitHub issue \textbf{\#8688}.
+All three are already open. You do every click.
+
+\speaker{Davian Brooks}
+\cue{“Hello. We’re Team 26…”}{Tab 1}{Stay on \textbf{About This Project}.}
+\cue{“Our original plan was to search and match issues…”}{Tab 1}{Scroll through \textbf{Project Objectives} and \textbf{How the Application Works}.}
+\cue{“We set out to collect GitHub issues…”}{Tab 1}{Show \textbf{Main Features}. When he says “Here are the five of us,” click \textbf{Our Team \& Contributions}.}
+
+\speaker{Andre Walia — your lines}
+\cue{After Davian says “Andre will start with the source data…”}{Tab 1}{Click \textbf{Projects}. Find \textbf{OpenStreetMap iD}.}
+
+\say{I’m Andre Walia. I worked on GitHub integration and the way we store and update issues. This Projects page shows the civic technology repositories we’ve included. OpenStreetMap iD is an editor people use to update OpenStreetMap.}
+
+\cue{Click \textbf{Browse issues} on the OpenStreetMap iD card.}{Tab 1}{Search \texttt{tile size} and open \textbf{GitHub \#8688}.}
+
+\say{From its project card, we can open Discover with the project already selected. The backend reads the issue title, description, labels, and status from GitHub and stores those fields in the same format for each repository. A repository and its issue ID tell us which record to update when we see the issue again. Large scans can also pause and resume. While a scan is incomplete, we keep the last published set of issues available.}
+
+\cue{Switch to the open GitHub issue.}{Tab 3}{Show the title and description.}
+
+\say{This is the original issue. A contributor can read the discussion and follow the project’s contribution process from here. When we return to Matchmaker, the issue number and source link still point to this posting. GitHub is where the project manages the issue and reviews contributions.}
+
+\cue{Switch back to the contributor issue.}{Tab 1}{Show \textbf{open} and \textbf{Original GitHub post labels}.}
+
+\say{This issue has a help wanted label. That tells us someone is looking for help, but it doesn’t tell us which skills would be useful. We keep that original label visible and present the additional research separately. Tariq will show what a contributor does with these results.}
+
+\newpage
+{\LARGE\bfseries\color{CivicGreen}Demo operator cues}\par
+\textbf{Tab 1} Contributor \qquad \textbf{Tab 2} Administrator \qquad \textbf{Tab 3} GitHub \#8688
+
+\speaker{Tariq Khan}
+\cue{“I’m Tariq Khan.”}{Tab 1}{Click \textbf{My profile} and show the saved skills and civic interest.}
+\cue{“On Discover, a contributor can filter…”}{Tab 1}{Click \textbf{Discover}. Set \textbf{Project} to \textbf{OpenStreetMap iD}, search \texttt{tile size}, and point to the suggested-skills checkbox.}
+\cue{“If I come across an issue I want to look at later…”}{Tab 1}{On \textbf{\#8688}, click \textbf{Save issue}, then \textbf{Saved issues}. Show the bookmark.}
+\cue{“If I decide to work on it…”}{Tab 1}{Click \textbf{Start contribution}, then \textbf{View contribution}. Click \textbf{Start work} and show \textbf{In progress}.}
+\cue{“The app has a page for notifications…”}{Tab 1}{Click \textbf{Notifications}, then \textbf{Contact Support}. Show the form.}
+
+\speaker{David Landivar}
+\cue{“I’m David Landivar.”}{Tab 3}{Switch to the open GitHub tab and show the WMTS tile-size posting.}
+\cue{After “…what a tile is or why its size matters.”}{Tab 1}{Switch back. Click \textbf{Discover}, set \textbf{Project} to \textbf{OpenStreetMap iD}, search \texttt{tile size}, and select \textbf{Researched results}. Open \textbf{\#8688}. Show \textbf{What this project does} and \textbf{Work described}.}
+\cue{“The card suggests web mapping and configuration handling.”}{Tab 1}{Show \textbf{Suggested skills}, \textbf{What still needs clarification}, and the original labels. Expand \textbf{Research sources} when he mentions it.}
+\cue{“When both factors are available…”}{Tab 1}{Scroll to \textbf{Your match}. Expand \textbf{How matching works}.}
+\cue{After “If we have very little evidence, the app says so.”}{Tab 2}{Switch to the administrator tab. Show \textbf{Administration} at \textbf{Users and roles}. Keep the issue detail open in Tab 1.}
+
+\speaker{Michael Anstett}
+\cue{“I’m Michael Anstett.”}{Tab 2}{Scroll to \textbf{Research quality}. Show the flag controls. If needed, search \texttt{Add a parameter to support custom}, click \textbf{Find issues}, and show the \#8688 result.}
+\cue{“The database holds the issue records…”}{Tab 2}{Scroll down to \textbf{GitHub sources and synchronization}. Point to the last successful synchronization for a source.}
+\cue{After “…without waiting for a new model request each time.”}{Tab 2}{Scroll back up to \textbf{Context research coverage}. Keep the count visible.}
+\cue{After “…as the source issues change.”}{Tab 1}{Switch back to the contributor tab. Leave \textbf{\#8688} on screen while Michael closes.}
+
+\end{document}

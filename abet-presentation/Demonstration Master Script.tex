@@ -41,15 +41,15 @@
 \setlength{\itemsep}{4pt}
 \item \textbf{One operator drives the entire demo.} Every SCREEN cue is for you. Show each presenter on camera at the start of their turn and keep them visible while they speak.
 \item Prepare a demo contributor profile with \textbf{Web mapping, Configuration handling, JavaScript} as skills and \textbf{Open mapping} as the civic interest.
-\item In Discover, set Project to \textbf{OpenStreetMap iD} and search \textbf{tile size}. Check that issue \textbf{\#8688} appears in Researched results and is still available to save and track in the demo database. Open the \href{https://github.com/openstreetmap/iD/issues/8688}{original GitHub posting} in a separate tab.
-\item Keep a signed-out login screen and a separate signed-in administrator window ready. Use demo accounts and keep real account details off screen.
+\item In Discover, set Project to \textbf{OpenStreetMap iD} and search \textbf{tile size}. Check that issue \textbf{\#8688} appears in Researched results and is still available to save and track in the demo database.
+\item Open three tabs in one browser window before recording. \textbf{Tab 1} shows About This Project as Contributor. \textbf{Tab 2} shows Administration as Administrator in its own browser profile. \textbf{Tab 3} shows the \href{https://github.com/openstreetmap/iD/issues/8688}{original GitHub issue \#8688}. Start on Tab 1.
 \item Verify that the contribution buttons, research card, and coverage panel load. Leave scans and research jobs idle. Use a fresh contributor account or an untouched demo snapshot when repeating the take.
 \item Rehearse with the clicks. Times are targets. For the live showcase, use the same five speaking turns and screen order.
 \end{itemize}
 
 \speaker{01}{Davian Brooks}{0:00--1:30}{Requirements, Integration and Testing}
 
-\screen{0:00--0:20}{Show Davian on camera. In the contributor window, click About This Project.}
+\screen{0:00--0:20}{Show Davian on camera. Stay on Tab 1, About This Project.}
 
 Hello. We’re Team 26 from Florida Atlantic University, and this is Civic Issue Matchmaker, our Senior Design project. Our app helps people find open-source work that fits their technical skills and the public-interest causes they care about. I worked on our requirements, integration testing, and the original contribution tracking.
 
@@ -71,17 +71,17 @@ I’m Andre Walia. I worked on GitHub integration and the way we store and updat
 
 The backend reads the issue title, description, labels, and status from GitHub and stores those fields in the same format for each repository. A repository and its issue ID tell us which record to update when we see the issue again. Large scans can also pause and resume. While a scan is incomplete, we keep the last published set of issues available.
 
-\screen{2:25--2:50}{Click View original issue on GitHub. Pause on the title and description. Then return to the Matchmaker tab.}
+\screen{2:25--2:50}{Switch to Tab 3, the GitHub issue you opened before recording. Pause on the title and description.}
 
 This is the original issue. A contributor can read the discussion and follow the project’s contribution process from here. When we return to Matchmaker, the issue number and source link still point to this posting. GitHub is where the project manages the issue and reviews contributions.
 
-\screen{2:50--3:15}{On the Matchmaker issue, point to the open status and Original GitHub post labels.}
+\screen{2:50--3:15}{Switch back to Tab 1. Point to the open status and Original GitHub post labels.}
 
 This issue has a help wanted label. That tells us someone is looking for help, but it doesn’t tell us which skills would be useful. We keep that original label visible and present the additional research separately. Tariq will show what a contributor does with these results.
 
 \speaker{03}{Tariq Khan}{3:15--5:30}{Frontend Development}
 
-\screen{3:15--3:40}{Show Tariq on camera. Briefly show the signed-out login screen. Return to the signed-in contributor window and click My profile.}
+\screen{3:15--3:40}{Show Tariq on camera. Stay on Tab 1 and click My profile.}
 
 I’m Tariq Khan. I worked on the React interface, search and filters, and the notification and support screens. After signing in, a contributor can set up a profile. This demo profile lists web mapping, configuration handling, and JavaScript, with an interest in open mapping. We use those preferences to personalize what the contributor sees.
 
@@ -103,11 +103,11 @@ The app has a page for notifications and a place to ask for help. Contact Suppor
 
 \speaker{04}{David Landivar}{5:30--8:00}{Backend Infrastructure, Security and Quality}
 
-\screen{5:30--5:55}{Show David on camera. Switch to the GitHub tab for OpenStreetMap iD \#8688.}
+\screen{5:30--5:55}{Show David on camera. Switch to Tab 3, GitHub issue \#8688.}
 
 I’m David Landivar. I worked on backend setup, authentication, and the research and matching features. This GitHub issue asks for a configurable tile size for WMTS backgrounds. If you’ve never worked on iD, the title alone doesn’t tell you what a tile is or why its size matters.
 
-\screen{5:55--6:30}{Return to Matchmaker. Open Discover, set Project to OpenStreetMap iD, search “tile size,” and select Researched results. Open \#8688 and show What this project does and Work described.}
+\screen{5:55--6:30}{Return to Tab 1. Open Discover, set Project to OpenStreetMap iD, search “tile size,” and select Researched results. Open \#8688 and show What this project does and Work described.}
 
 Our research pipeline collects public material such as project documentation and linked references. We give that evidence to a language model to explain the project, why the issue matters, and what the author asks for. In this example, a tile is one of the small images the editor uses to build a background map. The issue asks for a setting that lets an imagery source specify the size of those images.
 
@@ -119,9 +119,9 @@ The card suggests web mapping and configuration handling. Those are skills the r
 
 When both factors are available, skills count for eighty percent of the match and civic interests count for twenty percent. A suggested skill gets less weight than one recorded in the original source. This profile matches the available skills and the open mapping topic. The score reflects the information we have about this issue and this profile. If we have very little evidence, the app says so.
 
-\screen{7:40--8:00}{Switch to the prepared Matchmaker administrator window. Click Administration and pause at Users and roles. Use demo accounts only.}
+\screen{7:40--8:00}{Switch to Tab 2, Administration. Pause at Users and roles.}
 
-This window is signed in as an administrator. We check permissions on the server before allowing admin actions. That gives us a way to correct what’s shown in the app when research is wrong. Michael will show the controls and the research counts.
+This tab is signed in as an administrator. We check permissions on the server before allowing admin actions. That gives us a way to correct what’s shown in the app when research is wrong. Michael will show the controls and the research counts.
 
 \speaker{05}{Michael Anstett}{8:00--10:00}{Backend, Database and Project Planning}
 
@@ -137,7 +137,7 @@ The database holds the issue records, profiles, bookmarks, and contribution hist
 
 Our current snapshot has researched backgrounds for all 3,539 open issues. The next challenge is keeping those explanations accurate as the source issues change.
 
-\screen{9:30--10:00}{Return to the contributor window. End on issue \#8688 in Researched results with Michael still visible.}
+\screen{9:30--10:00}{Return to Tab 1, the contributor tab. End on issue \#8688 in Researched results with Michael still visible.}
 
 We started with a way to search GitHub issues. Now a contributor can find an issue that fits their profile, read enough about it to decide whether to get involved, open the original posting, and track their own work. We still have user testing and performance testing to finish. Thanks for watching.
 
