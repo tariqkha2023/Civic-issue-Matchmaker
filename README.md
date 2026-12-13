@@ -67,7 +67,7 @@ Windows:
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-`app.snapshot setup` validates and imports the included public issues and AI cache, then bootstraps these local accounts, printing a randomly generated password for each new account:
+`app.snapshot setup` validates and imports the included public issues, historical AI cache, and 3,525 citation-backed contextual interpretations. It then bootstraps these local accounts, printing a randomly generated password for each new account:
 
 | Account | Role |
 |---|---|

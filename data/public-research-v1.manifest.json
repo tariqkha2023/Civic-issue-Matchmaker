@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "payload_sha256": "c259abce29d772d63a71ade8617093e2f2d609300672d2d41b16a579ec45c2e6",
+  "gzip_sha256": "eb04caae3dfe941abfc087bb63b9c1097fe07983e786a7cb8fb93bd76388fec0",
+  "compressed_bytes": 9960810,
+  "interpretations": 3525,
+  "result_version": "context-interpretation-v4",
+  "model": "deepseek/deepseek-v3.2",
+  "sources": {
+    "https://github.com/hackforla/website": 456,
+    "https://github.com/hotosm/tasking-manager": 413,
+    "https://github.com/mysociety/fixmystreet": 202,
+    "https://github.com/openfoodfacts/openfoodfacts-server": 1622,
+    "https://github.com/openstreetmap/iD": 832
+  }
+}

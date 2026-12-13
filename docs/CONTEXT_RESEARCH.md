@@ -116,11 +116,10 @@ Next expansion: curated official documentation hosts, targeted code selection,
 more discussion pagination and human-reviewed accuracy evaluation. Do not advertise
 this initial collector as having the complete project story.
 
-Research tables persist in the configured application database. The existing public
-snapshot importer/exporter still handles its original issue/enrichment schema; it
-**does not distribute these new research records**. A public-only research export
-with evidence validation is a follow-up before distributing generated research to
-teammates; do not share a whole database containing user accounts as a substitute.
+Research tables persist in the configured application database. The
+[public research snapshot](../data/README.md) distributes validated interpretations
+and the evidence used to produce them, keyed by GitHub issue. Setup imports the
+snapshot and preserves the collection timestamps that govern display freshness.
 
 Validate a small batch for factual accuracy, newcomer comprehension, useful skill
 suggestions and search quality before expanding. Implementation tests use mocked
@@ -226,7 +225,6 @@ interruptions are recorded as interrupted. Reservations cover the actual passage
 payload, schema, prompt and output ceiling. Provider-reported cost is telemetry when
 supplied; the conservative reserved ceiling remains the spending guard, not an invoice.
 
-Do not equate acceptance with factual accuracy. Review claims against their cited
-passages, particularly definitions and implied beneficiaries, before expanding a
-trial. Research remains local database data; pushing code does not distribute a
-user's database or generated research.
+Review claims against their cited passages, particularly definitions and implied
+beneficiaries, before expanding a trial. Use the public research snapshot to
+distribute generated interpretations between databases.

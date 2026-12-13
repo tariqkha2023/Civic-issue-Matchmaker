@@ -368,15 +368,29 @@ def import_snapshot(path=DEFAULT_SNAPSHOT, db_engine=engine):
 
 
 def main():
+    from app.research_snapshot import (
+        DEFAULT_RESEARCH_SNAPSHOT,
+        export_research_snapshot,
+        import_research_snapshot,
+    )
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["export", "import", "setup"])
-    parser.add_argument("path", nargs="?", type=Path, default=DEFAULT_SNAPSHOT)
+    parser.add_argument("command", choices=["export", "import", "setup", "research-export", "research-import"])
+    parser.add_argument("path", nargs="?", type=Path)
     args = parser.parse_args()
     try:
-        result = (export_snapshot if args.command == "export" else import_snapshot)(args.path)
+        if args.command in {"research-export", "research-import"}:
+            action = export_research_snapshot if args.command == "research-export" else import_research_snapshot
+            result = action(args.path or DEFAULT_RESEARCH_SNAPSHOT)
+        else:
+            action = export_snapshot if args.command == "export" else import_snapshot
+            result = action(args.path or DEFAULT_SNAPSHOT)
+            if (args.command != "export" and (args.path is None or args.path.resolve() == DEFAULT_SNAPSHOT)
+                    and DEFAULT_RESEARCH_SNAPSHOT.is_file()):
+                result["research"] = import_research_snapshot()
     except (ValueError, OSError) as exc:
         # Do not print validation input values (which may include local private fields).
-        parser.exit(1, f"Snapshot {args.command} failed ({type(exc).__name__}); no partial public import was committed.\n")
+        parser.exit(1, f"Snapshot {args.command} failed ({type(exc).__name__}).\n")
     print(json.dumps(result, indent=2))
     if args.command == "setup":
         from app.bootstrap import seed_accounts

@@ -1,0 +1,1264 @@
+{
+  "format": "civic-public-ai-interpretation-trials",
+  "trials": {
+    "initial-comparison": {
+      "summary": {
+        "model": "deepseek/deepseek-v3.2",
+        "sample_size": 19,
+        "sampling": "Up to one rejected, empty, skill-bearing and unprocessed issue per repository; purposive comparison, not a random accuracy estimate.",
+        "strict_with_skills": 3,
+        "unchecked_with_skills": 11,
+        "invalid_structure_or_provider_errors": 2,
+        "cost_upper_estimate": 0.005891,
+        "budget_reservation": 0.062821,
+        "production_data_changed": false
+      },
+      "issues": [
+        {
+          "repository": "hackforla/website",
+          "title": "Creating a development environment, Phase 4, env setup",
+          "url": "https://github.com/hackforla/website/issues/2265",
+          "sample_group": "rejected",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"devops\",\n      \"evidence\": \"configure environments created in phase 3\"\n    },\n    {\n      \"skill\": \"github\",\n      \"evidence\": \"Moves file from hackforla/website to hackforla/website-uat\"\n    },\n    {\n      \"skill\": \"github pages\",\n      \"evidence\": \"We use GitHub pages as our host\"\n    }\n  ],\n  \"difficulty\": \"Small\",\n  \"difficulty_evidence\": \"Complexity: Small\"\n}"
+        },
+        {
+          "repository": "hackforla/website",
+          "title": "Creating a development and UAT environment, Phase 3, admin tasks",
+          "url": "https://github.com/hackforla/website/issues/2264",
+          "sample_group": "without_skills",
+          "raw_response": "{\n  \"skills\": [],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "hackforla/website",
+          "title": "Creating a development environment, Phase 2, documentation",
+          "url": "https://github.com/hackforla/website/issues/2266",
+          "sample_group": "with_skills",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"documentation\",\n      \"evidence\": \"Write documentation that reflects the above mentioned process.\"\n    },\n    {\n      \"skill\": \"github actions\",\n      \"evidence\": \"Github actions to use: - [Git Sync Action](https://github.com/marketplace/actions/git-sync-action) - [Merge Branch](https://github.com/marketplace/actions/merge-branch)\"\n    }\n  ],\n  \"difficulty\": \"Large\",\n  \"difficulty_evidence\": \"Complexity: Large\"\n}"
+        },
+        {
+          "repository": "hackforla/website",
+          "title": "ER: We don't have a template for adding new projects on the project info and update issue template",
+          "url": "https://github.com/hackforla/website/issues/7607",
+          "sample_group": "not_processed",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"yaml\",\n      \"evidence\": \"Open `.github/ISSUE_TEMPLATE/project-profile-card-review-and-update.yml` in your IDE.\"\n    },\n    {\n      \"skill\": \"documentation\",\n      \"evidence\": \"We don't have instructions for adding new projects to the project info update issue template\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Allow logged in users to create tasks without intervention",
+          "url": "https://github.com/hotosm/tasking-manager/issues/4448",
+          "sample_group": "rejected",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"python\",\n      \"evidence\": \"scope: backend\"\n    },\n    {\n      \"skill\": \"flask\",\n      \"evidence\": \"repo:tm\"\n    },\n    {\n      \"skill\": \"postgresql\",\n      \"evidence\": \"repo:tm\"\n    },\n    {\n      \"skill\": \"authorization\",\n      \"evidence\": \"let users create tasks without forcing them to join an organization\"\n    },\n    {\n      \"skill\": \"user management\",\n      \"evidence\": \"let them join an organization without getting added by an admin\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Need to check TM password reset function. Some errors reported.",
+          "url": "https://github.com/hotosm/tasking-manager/issues/4874",
+          "sample_group": "without_skills",
+          "raw_response": "{\n  \"skills\": [],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Display amount of time to do task",
+          "url": "https://github.com/hotosm/tasking-manager/issues/4853",
+          "sample_group": "with_skills",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"evidence\": \"scope: frontend\"\n    },\n    {\n      \"skill\": \"python\",\n      \"evidence\": \"scope: backend\"\n    },\n    {\n      \"skill\": \"documentation\",\n      \"evidence\": \"It would be helpful to know how much time a user worked on a task.\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Allow Projects to be 'Featured' - for easy access on 'Explore Projects' page",
+          "url": "https://github.com/hotosm/tasking-manager/issues/6704",
+          "sample_group": "not_processed",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"evidence\": \"The Explore Projects page of the Tasking Manager is a web interface, implying frontend work.\"\n    },\n    {\n      \"skill\": \"api\",\n      \"evidence\": \"Enable projects to be manually marked by a Tasking Manager admin (via API).\"\n    },\n    {\n      \"skill\": \"design\",\n      \"evidence\": \"See mock-up below: (image reference for UI layout).\"\n    },\n    {\n      \"skill\": \"documentation\",\n      \"evidence\": \"This could also be used ensure there is at least one appropriate and impactful beginner level project on the first page of Explore Projects for easy access.\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "mysociety/fixmystreet",
+          "title": "Add a health check page for monitoring",
+          "url": "https://github.com/mysociety/fixmystreet/issues/1174",
+          "sample_group": "rejected",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"evidence\": \"Add a health check page for monitoring\"\n    },\n    {\n      \"skill\": \"html\",\n      \"evidence\": \"Add a health check page for monitoring\"\n    },\n    {\n      \"skill\": \"testing\",\n      \"evidence\": \"Should probably fail on the following conditions\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "mysociety/fixmystreet",
+          "title": "Two-factor authentication code input allows spaces to be typed, but does not accept them. ",
+          "url": "https://github.com/mysociety/fixmystreet/issues/3581",
+          "sample_group": "without_skills",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"evidence\": \"The form should be updated to auto-delete or disregard spaces during input or on submission.\"\n    },\n    {\n      \"skill\": \"html\",\n      \"evidence\": \"an input textbox entitled 'Code' for entering the 2FA code\"\n    },\n    {\n      \"skill\": \"css\",\n      \"evidence\": \"The 'Code' input textbox for entering a two-factor authentication (2FA) code\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "mysociety/fixmystreet",
+          "title": "Add configuration for default fallback language",
+          "url": "https://github.com/mysociety/fixmystreet/issues/1142",
+          "sample_group": "with_skills",
+          "raw_response": "{\n  \"skills\": [],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Compute an ETag checksum for product data that can be used for caching and refreshing caches",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/5674",
+          "sample_group": "rejected",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"api design\",\n      \"evidence\": \"We could then add ways in the API to specify this checksum. e.g. something like this: http://world.openfoodfacts.org/api/v2/product/3017620422003?if_checksum_not=52FSRF425T2CVFS425\"\n    },\n    {\n      \"skill\": \"caching\",\n      \"evidence\": \"Apps may store product data in their cache, but there isn't a mechanism to know if the product has changed (short of requesting it again).\"\n    },\n    {\n      \"skill\": \"checksum\",\n      \"evidence\": \"In addition to the last_modified_t, we can create a new checksum field that would take into account all the fields.\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Project Recipes: analyze the distribution of ingredients in a set of products (e.g. vegetables and meat in pizzas)",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/5696",
+          "sample_group": "without_skills",
+          "raw_response": "{\n  \"skills\": [],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Increase the number of tags displayed to 5 or 6",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/5688",
+          "sample_group": "with_skills",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"evidence\": \"It's very easy to change: this number is defined by Javascript constant `maximumRecentEntriesPerTag`: https://github.com/openfoodfacts/openfoodfacts-server/blob/main/html/js/product-multilingual.js#L524\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Add an explanation when the nutriscore can't be calculated for specific categories",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/15186",
+          "sample_group": "not_processed",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"evidence\": \"The issue involves displaying a disclaimer on a product's page, which likely requires frontend logic to conditionally show/hide or generate the message.\"\n    },\n    {\n      \"skill\": \"html\",\n      \"evidence\": \"Adding a text disclaimer or explanation to the product page interface will require HTML markup.\"\n    },\n    {\n      \"skill\": \"css\",\n      \"evidence\": \"Styling the new disclaimer element to fit visually with the existing design, as shown in the screenshots.\"\n    },\n    {\n      \"skill\": \"documentation\",\n      \"evidence\": \"The solution describes adding an explanatory message, which is essentially writing/editing user-facing text content.\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "When showing \"point\", also mention that it is a part of something. Else one can't always tell.",
+          "url": "https://github.com/openstreetmap/iD/issues/8695",
+          "sample_group": "rejected",
+          "raw_response": "{\n  \"skills\": [],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "Having trouble mapping coincident lines on separate layers (indoor / historical features)",
+          "url": "https://github.com/openstreetmap/iD/issues/2746",
+          "sample_group": "without_skills",
+          "raw_response": "{\n  \"skills\": [],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "Add a parameter to support custom {tileSize} of WMTS backgrounds",
+          "url": "https://github.com/openstreetmap/iD/issues/8688",
+          "sample_group": "with_skills",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"evidence\": \"https://github.com/openstreetmap/iD/blob/bc0c1895f7b240a35e1beb6b9220eb15d8c36a70/modules/renderer/background_source.js#L51\"\n    },\n    {\n      \"skill\": \"wmts\",\n      \"evidence\": \"Wouldn't it be better to add a parameter for custom backgrounds to define the tileSize by themselves? If iD supports this, ELI will be able to add more WMTS sources.\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "Error with persistent crosshair when using extract tool on crossing",
+          "url": "https://github.com/openstreetmap/iD/issues/12550",
+          "sample_group": "not_processed",
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"evidence\": \"Uncaught TypeError: Cannot read properties of undefined (reading 'tags') at id-f2808bede1f225cc79777a5e0344fba568d1887f08ba24dd895ed7186d6dfcb1.js:19:8202\"\n    },\n    {\n      \"skill\": \"debugging\",\n      \"evidence\": \"Cursor stays a crosshair until next interaction\"\n    }\n  ],\n  \"difficulty\": null,\n  \"difficulty_evidence\": null\n}"
+        }
+      ]
+    },
+    "revised-prompt-v1": {
+      "summary": {
+        "model": "deepseek/deepseek-v3.2",
+        "prompt_version": "minimal-requirements-v1",
+        "sample_size": 19,
+        "old_strict_with_skills": 3,
+        "old_unchecked_with_skills": 11,
+        "revised_with_skills": 19,
+        "revised_explicit_skills": 20,
+        "revised_inferred_skills": 12,
+        "errors": 0,
+        "cost_upper_estimate": 0.008287,
+        "budget_reservation": 0.078396,
+        "production_data_changed": false,
+        "caveat": "Purposive development sample, not an independent accuracy evaluation; prompt and project context both changed."
+      },
+      "issues": [
+        {
+          "repository": "hackforla/website",
+          "title": "Creating a development environment, Phase 4, env setup",
+          "url": "https://github.com/hackforla/website/issues/2265",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"devops\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue is explicitly labeled 'role: back end/devOps' and involves configuring environments, moving files between repositories, and hosting sites under different domains, which are core devops activities.\",\n      \"source_quote\": \"Labels: role: back end/devOps\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "devops",
+                "basis": "explicit",
+                "rationale": "The issue is explicitly labeled 'role: back end/devOps' and involves configuring environments, moving files between repositories, and hosting sites under different domains, which are core devops activities.",
+                "source_quote": "Labels: role: back end/devOps",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "hackforla/website",
+          "title": "Creating a development and UAT environment, Phase 3, admin tasks",
+          "url": "https://github.com/hackforla/website/issues/2264",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"devops\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue explicitly labels the work as 'back end/devOps' and involves creating repositories, setting up domain names, and configuring environment propagation for GitHub Pages hosting, which are infrastructure and deployment tasks.\",\n      \"source_quote\": \"Labels: role: back end/devOps\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "devops",
+                "basis": "explicit",
+                "rationale": "The issue explicitly labels the work as 'back end/devOps' and involves creating repositories, setting up domain names, and configuring environment propagation for GitHub Pages hosting, which are infrastructure and deployment tasks.",
+                "source_quote": "Labels: role: back end/devOps",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "hackforla/website",
+          "title": "Creating a development environment, Phase 2, documentation",
+          "url": "https://github.com/hackforla/website/issues/2266",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"documentation\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue's title and action items are explicitly about writing documentation to detail processes, programs, and steps for environment setup and change propagation.\",\n      \"source_quote\": \"Write documentation that reflects the above mentioned process. Be sure to detail: Programs that are used, Steps to perform the change propagation, Anything else of note\"\n    },\n    {\n      \"skill\": \"devops\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue centers on setting up development/production environments and automating change propagation between GitHub repositories using GitHub Actions. This involves repository management, CI/CD workflows, and deployment configuration, which are core devops activities.\",\n      \"source_quote\": \"The key to this issue is to find a method through which changes can be propagated from DEV -> Prod. Github actions to use: - [Git Sync Action] - [Merge Branch]\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "documentation",
+                "basis": "explicit",
+                "rationale": "The issue's title and action items are explicitly about writing documentation to detail processes, programs, and steps for environment setup and change propagation.",
+                "source_quote": "Write documentation that reflects the above mentioned process. Be sure to detail: Programs that are used, Steps to perform the change propagation, Anything else of note",
+                "quote_matches_source": false
+              },
+              {
+                "skill": "devops",
+                "basis": "inferred",
+                "rationale": "The issue centers on setting up development/production environments and automating change propagation between GitHub repositories using GitHub Actions. This involves repository management, CI/CD workflows, and deployment configuration, which are core devops activities.",
+                "source_quote": "The key to this issue is to find a method through which changes can be propagated from DEV -> Prod. Github actions to use: - [Git Sync Action] - [Merge Branch]",
+                "quote_matches_source": false
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "hackforla/website",
+          "title": "ER: We don't have a template for adding new projects on the project info and update issue template",
+          "url": "https://github.com/hackforla/website/issues/7607",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "yaml",
+            "documentation"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"yaml\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue is about modifying a YAML issue template file (.github/ISSUE_TEMPLATE/project-profile-card-review-and-update.yml). The action items involve editing YAML list items and ensuring correct YAML syntax and indentation.\",\n      \"source_quote\": \"Open `.github/ISSUE_TEMPLATE/project-profile-card-review-and-update.yml` in your IDE.\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": \"No contributor experience level is mentioned.\"\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "yaml",
+                "basis": "explicit",
+                "rationale": "The issue is about modifying a YAML issue template file (.github/ISSUE_TEMPLATE/project-profile-card-review-and-update.yml). The action items involve editing YAML list items and ensuring correct YAML syntax and indentation.",
+                "source_quote": "Open `.github/ISSUE_TEMPLATE/project-profile-card-review-and-update.yml` in your IDE.",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": "No contributor experience level is mentioned."
+          }
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Allow logged in users to create tasks without intervention",
+          "url": "https://github.com/hotosm/tasking-manager/issues/4448",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "python",
+            "flask",
+            "postgresql",
+            "authorization",
+            "user management"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"python\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue is labeled 'scope: backend' and the project's backend language is Python. Implementing a change to allow users to create tasks or join organizations without admin intervention would require modifying backend logic, likely involving user permissions, task creation workflows, and database operations.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"react\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The project uses React for its frontend. Any user-facing changes, such as new UI elements for task creation or organization joining, would require frontend modifications in React to implement the updated workflows.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": \"No contributor experience level is specified in the issue.\"\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "python",
+                "basis": "inferred",
+                "rationale": "The issue is labeled 'scope: backend' and the project's backend language is Python. Implementing a change to allow users to create tasks or join organizations without admin intervention would require modifying backend logic, likely involving user permissions, task creation workflows, and database operations.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "react",
+                "basis": "inferred",
+                "rationale": "The project uses React for its frontend. Any user-facing changes, such as new UI elements for task creation or organization joining, would require frontend modifications in React to implement the updated workflows.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": "No contributor experience level is specified in the issue."
+          }
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Need to check TM password reset function. Some errors reported.",
+          "url": "https://github.com/hotosm/tasking-manager/issues/4874",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"python\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The HOT Tasking Manager backend is implemented in Python. A password reset function, especially one involving OSM account access and error handling, is a server-side feature requiring changes to the Python codebase.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"react\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue describes a failure on the password reset screen when a user clicks a button. The project uses React for its frontend, so the UI component and its interaction logic for this screen would need to be examined or modified.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "python",
+                "basis": "inferred",
+                "rationale": "The HOT Tasking Manager backend is implemented in Python. A password reset function, especially one involving OSM account access and error handling, is a server-side feature requiring changes to the Python codebase.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "react",
+                "basis": "inferred",
+                "rationale": "The issue describes a failure on the password reset screen when a user clicks a button. The project uses React for its frontend, so the UI component and its interaction logic for this screen would need to be examined or modified.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Display amount of time to do task",
+          "url": "https://github.com/hotosm/tasking-manager/issues/4853",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "javascript",
+            "python",
+            "documentation"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"react\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue is labeled 'scope: frontend' and the project uses React for its frontend, indicating UI changes are required to display time data.\",\n      \"source_quote\": \"scope: frontend\"\n    },\n    {\n      \"skill\": \"python\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue is labeled 'scope: backend' and the project's backend is in Python, implying server-side logic is needed to calculate and provide task time data.\",\n      \"source_quote\": \"scope: backend\"\n    }\n  ]\n  ,\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "react",
+                "basis": "explicit",
+                "rationale": "The issue is labeled 'scope: frontend' and the project uses React for its frontend, indicating UI changes are required to display time data.",
+                "source_quote": "scope: frontend",
+                "quote_matches_source": true
+              },
+              {
+                "skill": "python",
+                "basis": "explicit",
+                "rationale": "The issue is labeled 'scope: backend' and the project's backend is in Python, implying server-side logic is needed to calculate and provide task time data.",
+                "source_quote": "scope: backend",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Allow Projects to be 'Featured' - for easy access on 'Explore Projects' page",
+          "url": "https://github.com/hotosm/tasking-manager/issues/6704",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "javascript",
+            "api",
+            "design",
+            "documentation"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"react\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The change involves modifying the 'Explore Projects' page UI to display featured projects in a specific order, which is a frontend implementation task in this React-based project.\",\n      \"source_quote\": \"Any featured project would then appear directly after the 'Urgent' priority projects on the first page of the Explore Projects page in the default view.\"\n    },\n    {\n      \"skill\": \"api\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue specifies that admins will mark projects as featured via the API, requiring backend changes to support this new attribute and endpoint.\",\n      \"source_quote\": \"Enable projects with any priority level to be manually marked by a Tasking Manager admin (via API) as a 'Featured project'.\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": \"No contributor experience level is specified in the issue.\"\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "react",
+                "basis": "explicit",
+                "rationale": "The change involves modifying the 'Explore Projects' page UI to display featured projects in a specific order, which is a frontend implementation task in this React-based project.",
+                "source_quote": "Any featured project would then appear directly after the 'Urgent' priority projects on the first page of the Explore Projects page in the default view.",
+                "quote_matches_source": true
+              },
+              {
+                "skill": "api",
+                "basis": "explicit",
+                "rationale": "The issue specifies that admins will mark projects as featured via the API, requiring backend changes to support this new attribute and endpoint.",
+                "source_quote": "Enable projects with any priority level to be manually marked by a Tasking Manager admin (via API) as a 'Featured project'.",
+                "quote_matches_source": false
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": "No contributor experience level is specified in the issue."
+          }
+        },
+        {
+          "repository": "mysociety/fixmystreet",
+          "title": "Add a health check page for monitoring",
+          "url": "https://github.com/mysociety/fixmystreet/issues/1174",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "javascript",
+            "html",
+            "testing"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"perl\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue requires implementing a new page (health check) in the FixMyStreet application, which is built primarily in Perl. The logic to check for unsent reports and unconfirmed email addresses will involve backend Perl code.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"sql\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"Checking for 'reports unsent after N hours' and 'unconfirmed email addresses in the contacts' requires querying the application's database. This strongly implies the need to write SQL queries or use an ORM within the Perl codebase.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "perl",
+                "basis": "explicit",
+                "rationale": "The issue requires implementing a new page (health check) in the FixMyStreet application, which is built primarily in Perl. The logic to check for unsent reports and unconfirmed email addresses will involve backend Perl code.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "sql",
+                "basis": "inferred",
+                "rationale": "Checking for 'reports unsent after N hours' and 'unconfirmed email addresses in the contacts' requires querying the application's database. This strongly implies the need to write SQL queries or use an ORM within the Perl codebase.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "mysociety/fixmystreet",
+          "title": "Two-factor authentication code input allows spaces to be typed, but does not accept them. ",
+          "url": "https://github.com/mysociety/fixmystreet/issues/3581",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "javascript",
+            "html",
+            "css"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue describes a frontend form input behavior (accepting spaces) and a validation error ('Please enter a number') that occurs before submission. The requested change to 'auto-delete or disregard spaces during input or on submission' is a client-side input handling and validation task, which is implemented in JavaScript in this project.\",\n      \"source_quote\": \"The form should be updated to auto-delete or disregard spaces during input or on submission.\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The issue describes a frontend form input behavior (accepting spaces) and a validation error ('Please enter a number') that occurs before submission. The requested change to 'auto-delete or disregard spaces during input or on submission' is a client-side input handling and validation task, which is implemented in JavaScript in this project.",
+                "source_quote": "The form should be updated to auto-delete or disregard spaces during input or on submission.",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "mysociety/fixmystreet",
+          "title": "Add configuration for default fallback language",
+          "url": "https://github.com/mysociety/fixmystreet/issues/1142",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"perl\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue involves adding configuration to the application, which is built in Perl. The change likely requires modifying Perl-based configuration files or modules.\",\n      \"source_quote\": \"Currently this needs to be done in cobrand code.\"\n    },\n    {\n      \"skill\": \"configuration\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue title and description explicitly request adding a configuration setting for a default fallback language, which is a configuration management task.\",\n      \"source_quote\": \"Add configuration for default fallback language\"\n    }\n  ]\n  , \"difficulty\": null\n  , \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "perl",
+                "basis": "explicit",
+                "rationale": "The issue involves adding configuration to the application, which is built in Perl. The change likely requires modifying Perl-based configuration files or modules.",
+                "source_quote": "Currently this needs to be done in cobrand code.",
+                "quote_matches_source": true
+              },
+              {
+                "skill": "configuration",
+                "basis": "inferred",
+                "rationale": "The issue title and description explicitly request adding a configuration setting for a default fallback language, which is a configuration management task.",
+                "source_quote": "Add configuration for default fallback language",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Compute an ETag checksum for product data that can be used for caching and refreshing caches",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/5674",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "api design",
+            "caching",
+            "checksum"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"perl\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue involves modifying product data handling and API logic on the server side, and the project's primary backend language is Perl.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"api\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The requested change is to add a new checksum field and new query parameters to the API for conditional requests.\",\n      \"source_quote\": \"We could then add ways in the API to specify this checksum.\"\n    }\n  ]\n  ,\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "perl",
+                "basis": "explicit",
+                "rationale": "The issue involves modifying product data handling and API logic on the server side, and the project's primary backend language is Perl.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "api",
+                "basis": "explicit",
+                "rationale": "The requested change is to add a new checksum field and new query parameters to the API for conditional requests.",
+                "source_quote": "We could then add ways in the API to specify this checksum.",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Project Recipes: analyze the distribution of ingredients in a set of products (e.g. vegetables and meat in pizzas)",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/5696",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"perl\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue specifies that ingredient analysis uses the Ingredients.pm module, which is a Perl module, and backend computations are to be implemented first.\",\n      \"source_quote\": \"The ingredients list is first analyzed with the Ingredients.pm module to identify each ingredient and estimate the percentage of each ingredient.\"\n    },\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The project uses JavaScript, and the proposed solution includes building a web interface with graphs for distribution visualization, which strongly implies frontend development.\",\n      \"source_quote\": \"then build a web interface to integrate those functions with facets, graphs etc.\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "perl",
+                "basis": "explicit",
+                "rationale": "The issue specifies that ingredient analysis uses the Ingredients.pm module, which is a Perl module, and backend computations are to be implemented first.",
+                "source_quote": "The ingredients list is first analyzed with the Ingredients.pm module to identify each ingredient and estimate the percentage of each ingredient.",
+                "quote_matches_source": true
+              },
+              {
+                "skill": "javascript",
+                "basis": "inferred",
+                "rationale": "The project uses JavaScript, and the proposed solution includes building a web interface with graphs for distribution visualization, which strongly implies frontend development.",
+                "source_quote": "then build a web interface to integrate those functions with facets, graphs etc.",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Increase the number of tags displayed to 5 or 6",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/5688",
+          "old_strict_skills": [
+            "javascript"
+          ],
+          "old_unchecked_skills": [
+            "javascript"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue explicitly identifies a JavaScript constant that needs to be modified to implement the change.\",\n      \"source_quote\": \"It's very easy to change: this number is defined by Javascript constant `maximumRecentEntriesPerTag`\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The issue explicitly identifies a JavaScript constant that needs to be modified to implement the change.",
+                "source_quote": "It's very easy to change: this number is defined by Javascript constant `maximumRecentEntriesPerTag`",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Add an explanation when the nutriscore can't be calculated for specific categories",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/15186",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "javascript",
+            "html",
+            "css",
+            "documentation"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue involves modifying the product page display to show an explanatory message when the Nutri-Score is absent, which is a frontend UI change. The project uses JavaScript for frontend development.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"perl\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The Nutri-Score calculation logic and category exclusions are likely implemented in the backend. Adding a conditional check to determine when to show the explanation message would require modifying backend code, and the project's primary language is Perl.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The issue involves modifying the product page display to show an explanatory message when the Nutri-Score is absent, which is a frontend UI change. The project uses JavaScript for frontend development.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "perl",
+                "basis": "inferred",
+                "rationale": "The Nutri-Score calculation logic and category exclusions are likely implemented in the backend. Adding a conditional check to determine when to show the explanation message would require modifying backend code, and the project's primary language is Perl.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "When showing \"point\", also mention that it is a part of something. Else one can't always tell.",
+          "url": "https://github.com/openstreetmap/iD/issues/8695",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue requests a change to the feature type display in the iD editor, which is built in JavaScript. The modification involves updating UI text logic.\",\n      \"source_quote\": \"when showing \\\"point\\\" there on the left under Feature Type, please also mention that it is a part of something.\"\n    },\n    {\n      \"skill\": \"ui text\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The change requires modifying displayed text labels in the UI to include additional context about a point's membership in a larger feature, which involves handling string updates and possibly localization considerations.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The issue requests a change to the feature type display in the iD editor, which is built in JavaScript. The modification involves updating UI text logic.",
+                "source_quote": "when showing \"point\" there on the left under Feature Type, please also mention that it is a part of something.",
+                "quote_matches_source": true
+              },
+              {
+                "skill": "ui text",
+                "basis": "inferred",
+                "rationale": "The change requires modifying displayed text labels in the UI to include additional context about a point's membership in a larger feature, which involves handling string updates and possibly localization considerations.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "Having trouble mapping coincident lines on separate layers (indoor / historical features)",
+          "url": "https://github.com/openstreetmap/iD/issues/2746",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The iD editor is a JavaScript application; implementing a feature to handle stacked nodes or coincident lines requires modifying its core logic.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"ui design\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue describes a user interface problem where selecting and editing stacked nodes incorrectly updates all layers. A solution likely requires designing a UI mechanism to distinguish and manipulate overlapping features.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": \"No contributor experience level is specified in the issue.\"\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The iD editor is a JavaScript application; implementing a feature to handle stacked nodes or coincident lines requires modifying its core logic.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "ui design",
+                "basis": "inferred",
+                "rationale": "The issue describes a user interface problem where selecting and editing stacked nodes incorrectly updates all layers. A solution likely requires designing a UI mechanism to distinguish and manipulate overlapping features.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": "No contributor experience level is specified in the issue."
+          }
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "Add a parameter to support custom {tileSize} of WMTS backgrounds",
+          "url": "https://github.com/openstreetmap/iD/issues/8688",
+          "old_strict_skills": [
+            "javascript",
+            "wmts"
+          ],
+          "old_unchecked_skills": [
+            "javascript",
+            "wmts"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue involves modifying the iD editor's source code, which is written in JavaScript, to add a parameter for custom tile sizes.\",\n      \"source_quote\": \"https://github.com/openstreetmap/iD/blob/bc0c1895f7b240a35e1beb6b9220eb15d8c36a70/modules/renderer/background_source.js#L51\"\n    },\n    {\n      \"skill\": \"api\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The change requires understanding and extending the WMTS (Web Map Tile Service) background source handling, which involves API integration for tile size configuration.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The issue involves modifying the iD editor's source code, which is written in JavaScript, to add a parameter for custom tile sizes.",
+                "source_quote": "https://github.com/openstreetmap/iD/blob/bc0c1895f7b240a35e1beb6b9220eb15d8c36a70/modules/renderer/background_source.js#L51",
+                "quote_matches_source": true
+              },
+              {
+                "skill": "api",
+                "basis": "inferred",
+                "rationale": "The change requires understanding and extending the WMTS (Web Map Tile Service) background source handling, which involves API integration for tile size configuration.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "Error with persistent crosshair when using extract tool on crossing",
+          "url": "https://github.com/openstreetmap/iD/issues/12550",
+          "old_strict_skills": [
+            "javascript"
+          ],
+          "old_unchecked_skills": [
+            "javascript",
+            "debugging"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue reports a JavaScript runtime error ('Uncaught TypeError: Cannot read properties of undefined') in the browser console, indicating a bug in the client-side code that must be debugged and fixed.\",\n      \"source_quote\": \"Uncaught TypeError: Cannot read properties of undefined (reading 'tags')\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The issue reports a JavaScript runtime error ('Uncaught TypeError: Cannot read properties of undefined') in the browser console, indicating a bug in the client-side code that must be debugged and fixed.",
+                "source_quote": "Uncaught TypeError: Cannot read properties of undefined (reading 'tags')",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        }
+      ]
+    },
+    "revised-prompt": {
+      "summary": {
+        "model": "deepseek/deepseek-v3.2",
+        "prompt_version": "minimal-requirements-v2",
+        "sample_size": 19,
+        "old_strict_with_skills": 3,
+        "old_unchecked_with_skills": 11,
+        "revised_with_skills": 19,
+        "revised_explicit_skills": 11,
+        "revised_inferred_skills": 20,
+        "errors": 0,
+        "cost_upper_estimate": 0.009623,
+        "budget_reservation": 0.086137,
+        "production_data_changed": false,
+        "caveat": "Purposive development sample, not an independent accuracy evaluation; prompt and project context both changed."
+      },
+      "issues": [
+        {
+          "repository": "hackforla/website",
+          "title": "Creating a development environment, Phase 4, env setup",
+          "url": "https://github.com/hackforla/website/issues/2265",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"devops\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue explicitly labels itself with 'role: back end/devOps' and involves configuring environments, moving files between repositories, and hosting sites on different domains, which are core devops activities.\",\n      \"source_quote\": \"role: back end/devOps\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": \"No contributor experience level is specified in the issue.\"\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "devops",
+                "basis": "explicit",
+                "rationale": "The issue explicitly labels itself with 'role: back end/devOps' and involves configuring environments, moving files between repositories, and hosting sites on different domains, which are core devops activities.",
+                "source_quote": "role: back end/devOps",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": "No contributor experience level is specified in the issue."
+          }
+        },
+        {
+          "repository": "hackforla/website",
+          "title": "Creating a development and UAT environment, Phase 3, admin tasks",
+          "url": "https://github.com/hackforla/website/issues/2264",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"devops\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue explicitly requests creating development and UAT environments, setting up repositories, and managing domain names, which are core devops activities.\",\n      \"source_quote\": \"Creating a development and UAT environment\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "devops",
+                "basis": "explicit",
+                "rationale": "The issue explicitly requests creating development and UAT environments, setting up repositories, and managing domain names, which are core devops activities.",
+                "source_quote": "Creating a development and UAT environment",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "hackforla/website",
+          "title": "Creating a development environment, Phase 2, documentation",
+          "url": "https://github.com/hackforla/website/issues/2266",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"documentation\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue's title and action items are focused on writing and updating documentation for a development environment setup and change propagation process.\",\n      \"source_quote\": \"Creating a development environment, Phase 2, documentation\"\n    },\n    {\n      \"skill\": \"devops\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue involves documenting a process for propagating changes between GitHub repositories using GitHub Actions, which is a core devops activity. The project's labels also include 'back end/devOps'.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "documentation",
+                "basis": "explicit",
+                "rationale": "The issue's title and action items are focused on writing and updating documentation for a development environment setup and change propagation process.",
+                "source_quote": "Creating a development environment, Phase 2, documentation",
+                "quote_matches_source": true
+              },
+              {
+                "skill": "devops",
+                "basis": "inferred",
+                "rationale": "The issue involves documenting a process for propagating changes between GitHub repositories using GitHub Actions, which is a core devops activity. The project's labels also include 'back end/devOps'.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "hackforla/website",
+          "title": "ER: We don't have a template for adding new projects on the project info and update issue template",
+          "url": "https://github.com/hackforla/website/issues/7607",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "yaml",
+            "documentation"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"yaml\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue directly references editing a YAML file (.github/ISSUE_TEMPLATE/project-profile-card-review-and-update.yml) and provides specific instructions for modifying its structure and indentation.\",\n      \"source_quote\": \".github/ISSUE_TEMPLATE/project-profile-card-review-and-update.yml\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": \"No contributor experience level is specified in the issue.\"\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "yaml",
+                "basis": "explicit",
+                "rationale": "The issue directly references editing a YAML file (.github/ISSUE_TEMPLATE/project-profile-card-review-and-update.yml) and provides specific instructions for modifying its structure and indentation.",
+                "source_quote": ".github/ISSUE_TEMPLATE/project-profile-card-review-and-update.yml",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": "No contributor experience level is specified in the issue."
+          }
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Allow logged in users to create tasks without intervention",
+          "url": "https://github.com/hotosm/tasking-manager/issues/4448",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "python",
+            "flask",
+            "postgresql",
+            "authorization",
+            "user management"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"python\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue is scoped as backend, and the project's backend language is Python, so implementing any backend changes to permissions or task creation logic will require Python.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"react\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"While the issue is scoped backend, enabling users to create tasks or join organizations without admin intervention likely requires corresponding UI changes in the frontend for self-service actions, and the project uses React for its frontend.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "python",
+                "basis": "inferred",
+                "rationale": "The issue is scoped as backend, and the project's backend language is Python, so implementing any backend changes to permissions or task creation logic will require Python.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "react",
+                "basis": "inferred",
+                "rationale": "While the issue is scoped backend, enabling users to create tasks or join organizations without admin intervention likely requires corresponding UI changes in the frontend for self-service actions, and the project uses React for its frontend.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Need to check TM password reset function. Some errors reported.",
+          "url": "https://github.com/hotosm/tasking-manager/issues/4874",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"python\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The password reset function is a backend authentication feature. The project stack includes Python for the backend, and implementing or debugging this function requires modifying server-side logic.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"react\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue mentions a password reset screen where a user interaction (clicking a button) triggers the failure. Since the project uses React for the frontend, changes to this UI component are likely necessary.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  , \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "python",
+                "basis": "inferred",
+                "rationale": "The password reset function is a backend authentication feature. The project stack includes Python for the backend, and implementing or debugging this function requires modifying server-side logic.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "react",
+                "basis": "inferred",
+                "rationale": "The issue mentions a password reset screen where a user interaction (clicking a button) triggers the failure. Since the project uses React for the frontend, changes to this UI component are likely necessary.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Display amount of time to do task",
+          "url": "https://github.com/hotosm/tasking-manager/issues/4853",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "javascript",
+            "python",
+            "documentation"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue is scoped as frontend and the project uses React, so implementing a UI change to display elapsed time will require JavaScript/React.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"python\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue is scoped as backend and the project uses Python, so calculating and storing task duration data likely requires backend logic changes.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "inferred",
+                "rationale": "The issue is scoped as frontend and the project uses React, so implementing a UI change to display elapsed time will require JavaScript/React.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "python",
+                "basis": "inferred",
+                "rationale": "The issue is scoped as backend and the project uses Python, so calculating and storing task duration data likely requires backend logic changes.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "hotosm/tasking-manager",
+          "title": "Allow Projects to be 'Featured' - for easy access on 'Explore Projects' page",
+          "url": "https://github.com/hotosm/tasking-manager/issues/6704",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "javascript",
+            "api",
+            "design",
+            "documentation"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"python\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue requires adding a 'featured' flag to projects via the API, which involves backend changes to the Tasking Manager's data model and API endpoints. The project stack includes Python, making backend logic changes necessary.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"react\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The 'Explore Projects' page frontend must be updated to display featured projects in the specified order, requiring modifications to the React-based UI components.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "python",
+                "basis": "inferred",
+                "rationale": "The issue requires adding a 'featured' flag to projects via the API, which involves backend changes to the Tasking Manager's data model and API endpoints. The project stack includes Python, making backend logic changes necessary.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "react",
+                "basis": "inferred",
+                "rationale": "The 'Explore Projects' page frontend must be updated to display featured projects in the specified order, requiring modifications to the React-based UI components.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "mysociety/fixmystreet",
+          "title": "Add a health check page for monitoring",
+          "url": "https://github.com/mysociety/fixmystreet/issues/1174",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "javascript",
+            "html",
+            "testing"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"perl\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue requests a new monitoring page (health check) for a project built primarily in Perl. Implementing a new page in this codebase requires modifying Perl backend logic to check report statuses and email confirmation states.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The project uses JavaScript for frontend interactions. While the issue focuses on backend monitoring logic, a health check page would likely need a basic frontend to display status, implying at least minimal JavaScript for potential dynamic updates or UI integration.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "perl",
+                "basis": "inferred",
+                "rationale": "The issue requests a new monitoring page (health check) for a project built primarily in Perl. Implementing a new page in this codebase requires modifying Perl backend logic to check report statuses and email confirmation states.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "javascript",
+                "basis": "inferred",
+                "rationale": "The project uses JavaScript for frontend interactions. While the issue focuses on backend monitoring logic, a health check page would likely need a basic frontend to display status, implying at least minimal JavaScript for potential dynamic updates or UI integration.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "mysociety/fixmystreet",
+          "title": "Two-factor authentication code input allows spaces to be typed, but does not accept them. ",
+          "url": "https://github.com/mysociety/fixmystreet/issues/3581",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "javascript",
+            "html",
+            "css"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue describes a frontend form input validation problem that requires modifying client-side behavior to strip or ignore spaces. The project uses JavaScript, and the fix involves handling input events or validation logic.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"html\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The fix likely involves updating the input field's attributes (e.g., pattern, inputmode) or handling form submission, which requires knowledge of HTML form elements.\",\n      \"source_quote\": null\n    }\n  ]\n  , \"difficulty\": null\n  , \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "inferred",
+                "rationale": "The issue describes a frontend form input validation problem that requires modifying client-side behavior to strip or ignore spaces. The project uses JavaScript, and the fix involves handling input events or validation logic.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "html",
+                "basis": "inferred",
+                "rationale": "The fix likely involves updating the input field's attributes (e.g., pattern, inputmode) or handling form submission, which requires knowledge of HTML form elements.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "mysociety/fixmystreet",
+          "title": "Add configuration for default fallback language",
+          "url": "https://github.com/mysociety/fixmystreet/issues/1142",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"perl\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue requests moving a configuration setting from cobrand code to a central location. FixMyStreet's backend is primarily Perl, and modifying configuration logic requires understanding the Perl codebase.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"configuration\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue title and description directly ask for adding a configuration setting for a default fallback language.\",\n      \"source_quote\": \"Add configuration for default fallback language\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "perl",
+                "basis": "inferred",
+                "rationale": "The issue requests moving a configuration setting from cobrand code to a central location. FixMyStreet's backend is primarily Perl, and modifying configuration logic requires understanding the Perl codebase.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "configuration",
+                "basis": "explicit",
+                "rationale": "The issue title and description directly ask for adding a configuration setting for a default fallback language.",
+                "source_quote": "Add configuration for default fallback language",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Compute an ETag checksum for product data that can be used for caching and refreshing caches",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/5674",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "api design",
+            "caching",
+            "checksum"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"perl\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue describes adding a new checksum field to product data and modifying the API to handle it. The project's primary backend language is Perl, and implementing this change would require modifying the backend logic, data processing, and API endpoints.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"api\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue explicitly discusses adding new query parameters (e.g., if_checksum_not) to the API for caching and data refresh, which requires API design and implementation.\",\n      \"source_quote\": \"We could then add ways in the API to specify this checksum.\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "perl",
+                "basis": "inferred",
+                "rationale": "The issue describes adding a new checksum field to product data and modifying the API to handle it. The project's primary backend language is Perl, and implementing this change would require modifying the backend logic, data processing, and API endpoints.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "api",
+                "basis": "explicit",
+                "rationale": "The issue explicitly discusses adding new query parameters (e.g., if_checksum_not) to the API for caching and data refresh, which requires API design and implementation.",
+                "source_quote": "We could then add ways in the API to specify this checksum.",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Project Recipes: analyze the distribution of ingredients in a set of products (e.g. vegetables and meat in pizzas)",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/5696",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"perl\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue explicitly mentions the Ingredients.pm module, which is a Perl module, indicating that backend computations for ingredient analysis will involve Perl.\",\n      \"source_quote\": \"Ingredients.pm\"\n    },\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue proposes building a web interface with graphs and integration with facets, which strongly implies frontend development using JavaScript, given the project's known use of JavaScript.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "perl",
+                "basis": "explicit",
+                "rationale": "The issue explicitly mentions the Ingredients.pm module, which is a Perl module, indicating that backend computations for ingredient analysis will involve Perl.",
+                "source_quote": "Ingredients.pm",
+                "quote_matches_source": true
+              },
+              {
+                "skill": "javascript",
+                "basis": "inferred",
+                "rationale": "The issue proposes building a web interface with graphs and integration with facets, which strongly implies frontend development using JavaScript, given the project's known use of JavaScript.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Increase the number of tags displayed to 5 or 6",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/5688",
+          "old_strict_skills": [
+            "javascript"
+          ],
+          "old_unchecked_skills": [
+            "javascript"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue explicitly identifies a JavaScript constant that needs to be modified to change the number of displayed tags.\",\n      \"source_quote\": \"this number is defined by Javascript constant `maximumRecentEntriesPerTag`\"\n    }\n  ]\n  , \"difficulty\": null\n  , \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The issue explicitly identifies a JavaScript constant that needs to be modified to change the number of displayed tags.",
+                "source_quote": "this number is defined by Javascript constant `maximumRecentEntriesPerTag`",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openfoodfacts/openfoodfacts-server",
+          "title": "Add an explanation when the nutriscore can't be calculated for specific categories",
+          "url": "https://github.com/openfoodfacts/openfoodfacts-server/issues/15186",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [
+            "javascript",
+            "html",
+            "css",
+            "documentation"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue is about adding a user-facing explanation on a product page when the Nutri-Score is not displayed. The project uses JavaScript for frontend logic, and implementing this UI text change will require modifying frontend code to conditionally show a message.\",\n      \"source_quote\": null\n    },\n    {\n      \"skill\": \"perl\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The Nutri-Score calculation logic and category exclusions are likely handled in the backend. Determining whether a product belongs to an excluded category and passing that information to the frontend would require modifying backend Perl code.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "inferred",
+                "rationale": "The issue is about adding a user-facing explanation on a product page when the Nutri-Score is not displayed. The project uses JavaScript for frontend logic, and implementing this UI text change will require modifying frontend code to conditionally show a message.",
+                "source_quote": null,
+                "quote_matches_source": null
+              },
+              {
+                "skill": "perl",
+                "basis": "inferred",
+                "rationale": "The Nutri-Score calculation logic and category exclusions are likely handled in the backend. Determining whether a product belongs to an excluded category and passing that information to the frontend would require modifying backend Perl code.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "When showing \"point\", also mention that it is a part of something. Else one can't always tell.",
+          "url": "https://github.com/openstreetmap/iD/issues/8695",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue requests a change to the UI text displayed in the iD editor's feature type panel. iD is a JavaScript application, and modifying UI strings requires editing JavaScript source files that handle localization or feature labeling.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "inferred",
+                "rationale": "The issue requests a change to the UI text displayed in the iD editor's feature type panel. iD is a JavaScript application, and modifying UI strings requires editing JavaScript source files that handle localization or feature labeling.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "Having trouble mapping coincident lines on separate layers (indoor / historical features)",
+          "url": "https://github.com/openstreetmap/iD/issues/2746",
+          "old_strict_skills": [],
+          "old_unchecked_skills": [],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue describes a problem with the iD editor, which is a JavaScript-based application. The requested change involves modifying editor behavior for handling coincident lines and node tags, which requires changes to the core application code.\",\n      \"source_quote\": \"I was using id today\"\n    },\n    {\n      \"skill\": \"openstreetmap tagging\",\n      \"basis\": \"inferred\",\n      \"rationale\": \"The issue centers on mapping indoor features with level tags (e.g., for different floors) in OpenStreetMap. Implementing a solution requires understanding OSM tagging conventions, particularly for indoor mapping and handling level=* tags.\",\n      \"source_quote\": null\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The issue describes a problem with the iD editor, which is a JavaScript-based application. The requested change involves modifying editor behavior for handling coincident lines and node tags, which requires changes to the core application code.",
+                "source_quote": "I was using id today",
+                "quote_matches_source": true
+              },
+              {
+                "skill": "openstreetmap tagging",
+                "basis": "inferred",
+                "rationale": "The issue centers on mapping indoor features with level tags (e.g., for different floors) in OpenStreetMap. Implementing a solution requires understanding OSM tagging conventions, particularly for indoor mapping and handling level=* tags.",
+                "source_quote": null,
+                "quote_matches_source": null
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "Add a parameter to support custom {tileSize} of WMTS backgrounds",
+          "url": "https://github.com/openstreetmap/iD/issues/8688",
+          "old_strict_skills": [
+            "javascript",
+            "wmts"
+          ],
+          "old_unchecked_skills": [
+            "javascript",
+            "wmts"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue references specific JavaScript source files and proposes modifying logic within them.\",\n      \"source_quote\": \"https://github.com/openstreetmap/iD/blob/bc0c1895f7b240a35e1beb6b9220eb15d8c36a70/modules/renderer/background_source.js#L51\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The issue references specific JavaScript source files and proposes modifying logic within them.",
+                "source_quote": "https://github.com/openstreetmap/iD/blob/bc0c1895f7b240a35e1beb6b9220eb15d8c36a70/modules/renderer/background_source.js#L51",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        },
+        {
+          "repository": "openstreetmap/iD",
+          "title": "Error with persistent crosshair when using extract tool on crossing",
+          "url": "https://github.com/openstreetmap/iD/issues/12550",
+          "old_strict_skills": [
+            "javascript"
+          ],
+          "old_unchecked_skills": [
+            "javascript",
+            "debugging"
+          ],
+          "raw_response": "{\n  \"skills\": [\n    {\n      \"skill\": \"javascript\",\n      \"basis\": \"explicit\",\n      \"rationale\": \"The issue includes a JavaScript stack trace from a .js file, indicating the bug is in JavaScript code.\",\n      \"source_quote\": \"id-f2808bede1f225cc79777a5e0344fba568d1887f08ba24dd895ed7186d6dfcb1.js:19 Uncaught TypeError: Cannot read properties of undefined (reading 'tags')\"\n    }\n  ],\n  \"difficulty\": null\n  ,\n  \"difficulty_reason\": null\n}",
+          "revised": {
+            "skills": [
+              {
+                "skill": "javascript",
+                "basis": "explicit",
+                "rationale": "The issue includes a JavaScript stack trace from a .js file, indicating the bug is in JavaScript code.",
+                "source_quote": "id-f2808bede1f225cc79777a5e0344fba568d1887f08ba24dd895ed7186d6dfcb1.js:19 Uncaught TypeError: Cannot read properties of undefined (reading 'tags')",
+                "quote_matches_source": true
+              }
+            ],
+            "difficulty": null,
+            "difficulty_reason": null
+          }
+        }
+      ]
+    }
+  }
+}

@@ -111,6 +111,17 @@ def validate_result(raw, bundle):
     return result.model_dump()
 
 
+def validate_current_interpretation(raw, bundle):
+    result = validate_result(raw, bundle)
+    if (
+        not result["summary"] or not result["background"]
+        or not any(c["source"] == bundle["issue_url"] for c in result["summary"]["citations"])
+        or not any(c["source"] != bundle["issue_url"] for c in result["background"]["citations"])
+    ):
+        raise ValueError("Research requires an issue summary and background from additional evidence")
+    return result
+
+
 def current_research(task, row, project, *, bypass_suppression=False):
     """Never fetch or run inference while serving a result."""
     from app.enrichment import MODEL
@@ -135,14 +146,9 @@ def current_research(task, row, project, *, bypass_suppression=False):
         raw = dict(data["result"])
         if version is None:
             raw.pop("causes", None)  # v1 explanations survive; no retroactive inference.
-        result = validate_result(raw, bundle)
-        if version == RESULT_VERSION and (
-            not result["summary"] or not result["background"]
-            or not any(c["source"] == bundle["issue_url"] for c in result["summary"]["citations"])
-            or not any(c["source"] != bundle["issue_url"] for c in result["background"]["citations"])
-        ):
-            return None
-        return result
+        if version == RESULT_VERSION:
+            return validate_current_interpretation(raw, bundle)
+        return validate_result(raw, bundle)
     except (KeyError, TypeError, ValueError):
         return None
 

@@ -44,18 +44,18 @@ automated validation, not a guarantee that every claim has been manually verifie
 
 No research process remains running. Do not automatically resume paid requests.
 
-## Local results and handoff boundaries
+## Research distribution
 
-Generated research is in the ignored local `.e2e/browse-real.db`. Git pull transfers
-code and documentation, **not these generated database records**. The latest local
-manifest is `.e2e/research-next100-20261205-140858.json`; its issue URLs, seed and run
-summaries identify the selected batch. The local log is `.e2e/research-next100.log`.
-A pre-run database backup is also retained locally.
+The repository now ships [3,525 completed contextual interpretations](../data/README.md)
+from the public GitHub research database, including citations and evidence. The
+December 5 trial and additional-batch counts above describe the earlier handoff.
+Use `python -m app.snapshot setup` from `backend/` to load the published results
+into a fresh database, or `python -m app.snapshot import` for an existing database.
+The [early enrichment comparisons](interpretation-trial/early-enrichment-results.json)
+preserve the model outputs from three earlier 19-issue prompt trials.
 
-Credentials remain in ignored `backend/.env`; obtain an authorized key separately
-and never commit it. Do not transfer the entire application database as a research
-export: it may contain account and private application data. A public-only research
-export/import is a separate follow-up, not implemented by this handoff.
+Credentials remain in ignored `backend/.env`. Transfer research using the public
+snapshot. The application database can also contain private account data.
 
 ## Recommended next work
 
@@ -67,9 +67,7 @@ export/import is a separate follow-up, not implemented by this handoff.
 3. Address collection throughput. The collector currently uses unauthenticated
    GitHub access and hit the 60-request hourly quota. Authenticated collection would
    require explicit implementation and a separately configured credential.
-4. If teammates need the same researched cards, implement a public-only research
-   export/import preserving source hashes, versions, citations and review controls.
-5. Before another paid run, explicitly select the target database and load credentials
+4. Before another paid run, explicitly select the target database and load credentials
    securely. Follow the documented research CLI with a small explicit issue list and
    budget first. Avoid re-running the ignored batch scripts blindly or reprocessing
    the whole dataset. Existing local issue IDs are not portable between databases;
