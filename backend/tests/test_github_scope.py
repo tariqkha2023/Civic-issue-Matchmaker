@@ -217,7 +217,7 @@ def test_nonexclusive_tracking_submission_validation_privacy_and_source_authorit
         assert list(db.scalars(select(ActiveClaim))) == []
 
 
-def test_feedback_changes_only_own_matching_and_export_omits_secrets(client, db_engine):
+def test_feedback_is_private_without_changing_skill_fit_and_export_omits_secrets(client, db_engine):
     ids = seed(db_engine)
     register(client)
     client.put(
@@ -237,7 +237,7 @@ def test_feedback_changes_only_own_matching_and_export_omits_secrets(client, db_
         ).status_code
         == 200
     )
-    assert client.get(f"/api/tasks/{ids[0]}").json()["score"] < before
+    assert client.get(f"/api/tasks/{ids[0]}").json()["score"] == before
     with TestClient(app) as other:
         register(other, "feedback-other@example.com")
         assert other.get("/api/me/feedback").json() == []

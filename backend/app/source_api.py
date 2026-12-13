@@ -21,6 +21,45 @@ from app.store import (
 router = APIRouter(prefix="/api")
 
 
+@router.get("/admin/enrichment")
+def enrichment_status(user: Actor, db: DB):
+    require_admin(db, user)
+    from app.enrichment import MODEL, cached_fields, project_context
+    from app.store import EnrichmentRun, IssueEnrichment, JobLease
+
+    cached = {r.task_id: r for r in db.scalars(select(IssueEnrichment))}
+    tasks = list(
+        db.scalars(
+            select(Task)
+            .join(Repository)
+            .where(
+                Task.status == "open",
+                Repository.source == "github",
+                Repository.enabled.is_(True),
+            )
+        )
+    )
+    projects = {
+        r.repository_id: project_context(r.fields)
+        for r in db.scalars(select(SourceSettings))
+    }
+    valid = [
+        cached_fields(t, cached.get(t.id), projects.get(t.repository_id, {}))
+        for t in tasks
+    ]
+    lease = db.get(JobLease, "issue-enrichment")
+    latest = db.scalar(select(EnrichmentRun).order_by(EnrichmentRun.id.desc()).limit(1))
+    return {
+        "model": MODEL,
+        "open_issues": len(tasks),
+        "processed": sum(bool(f) for f in valid),
+        "with_skills": sum(bool(f.get("skills")) for f in valid),
+        "rejected": sum(f.get("status") == "rejected" for f in valid),
+        "running": bool(lease and lease.expires_at > time.time()),
+        "latest_run": latest.fields if latest else None,
+    }
+
+
 @router.get("/projects")
 def projects(user: Actor, db: DB):
     return [

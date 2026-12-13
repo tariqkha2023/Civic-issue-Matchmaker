@@ -4,7 +4,8 @@ import os
 
 from sqlalchemy import String, cast, or_, select
 
-from app.store import MetadataCorrection, Repository, SavedTask, Task
+from app.enrichment import effective_metadata, project_context
+from app.store import IssueEnrichment, MetadataCorrection, Repository, SavedTask, Task
 from app.views import projection_context, task_view
 
 
@@ -46,6 +47,11 @@ def discover(
                 cast(Task.labels, String).ilike(pattern, escape="\\"),
                 cast(Task.metadata_fields, String).ilike(pattern, escape="\\"),
                 Task.id.in_(
+                    select(IssueEnrichment.task_id).where(
+                        cast(IssueEnrichment.fields, String).ilike(pattern, escape="\\")
+                    )
+                ),
+                Task.id.in_(
                     select(MetadataCorrection.task_id).where(
                         cast(MetadataCorrection.fields, String).ilike(
                             pattern, escape="\\"
@@ -69,7 +75,14 @@ def discover(
             continue
         if assignment and bool(info.get("assignees")) != (assignment == "assigned"):
             continue
-        meta = {**task.metadata_fields, **context["corrections"].get(task.id, {})}
+        meta = effective_metadata(
+            task,
+            context["enrichments"].get(task.id),
+            context["corrections"].get(task.id, {}),
+            project_context(context["projects"][repo.id])
+            if repo.id in context["projects"]
+            else {},
+        )
         if (
             q
             and q.lower()
@@ -99,6 +112,9 @@ def discover(
     keys = {
         "compatibility": lambda t: (
             -(t["score"] if t["score"] is not None else -1),
+            int(t["feedback"] is not None and not t["feedback"]["relevant"]),
+            -int(t["id"] in context["completed"]),
+            -int(t["repository"].lower() in user.profile.get("repositories", [])),
             t["id"],
         ),
         "recency": lambda t: (-t["first_seen"], t["id"]),

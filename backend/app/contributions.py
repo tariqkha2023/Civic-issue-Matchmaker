@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.application import DB, Actor
@@ -167,7 +167,7 @@ def update_activity(activity_id: int, body: ActivityInput, user: Actor, db: DB):
     if body.state not in transitions[row.state]:
         raise HTTPException(
             409,
-            "Invalid transition. Completed activity is retained; start a new contribution for more work.",
+            "Invalid transition. Completed activity cannot be edited; remove it or start a new contribution for more work.",
         )
     evidence = body.evidence.strip()
     note = body.note.strip()
@@ -217,6 +217,34 @@ def update_activity(activity_id: int, body: ActivityInput, user: Actor, db: DB):
     )
     db.commit()
     return activity_view(db, row)
+
+
+@router.delete("/me/contributions/{activity_id}", status_code=204)
+def remove_activity(
+    activity_id: int, user: Actor, db: DB, expected_version: float | None = None
+):
+    row = db.scalar(
+        select(Contribution)
+        .where(Contribution.id == activity_id, Contribution.user_id == user.id)
+        .with_for_update()
+    )
+    if not row:
+        raise HTTPException(404, "Contribution not found.")
+    if expected_version is not None and expected_version != row.updated_at:
+        raise HTTPException(
+            409, "This contribution changed. Refresh before removing it."
+        )
+    removed = db.execute(
+        delete(Contribution).where(
+            Contribution.id == row.id,
+            Contribution.user_id == user.id,
+            Contribution.updated_at == row.updated_at,
+        )
+    )
+    if removed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(409, "Contribution changed. Refresh before removing it.")
+    db.commit()
 
 
 class FeedbackInput(BaseModel):

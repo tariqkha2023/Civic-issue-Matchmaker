@@ -2,10 +2,12 @@
 
 from sqlalchemy import select
 
-from app.matching import score
+from app.enrichment import effective_metadata, project_context
+from app.matching import SCORE_VERSION, score
 from app.store import (
     AccountRole,
     Contribution,
+    IssueEnrichment,
     IssueInfo,
     MaintainerAccess,
     MetadataCorrection,
@@ -29,6 +31,7 @@ def projection_context(db, user, task_ids=None):
         return result
 
     return {
+        "enrichments": {r.task_id: r for r in rows(IssueEnrichment)},
         "info": {r.task_id: r.fields for r in rows(IssueInfo)},
         "corrections": {r.task_id: r.fields for r in rows(MetadataCorrection)},
         "projects": {
@@ -82,10 +85,18 @@ def task_view(task, repo, saved=False, profile=None, db=None, user=None, context
         "completed": set(),
     }
     correction = context["corrections"].get(task.id, {})
-    metadata = {**task.metadata_fields, **correction}
+    metadata = effective_metadata(
+        task,
+        context.get("enrichments", {}).get(task.id),
+        correction,
+        project_context(context["projects"][repo.id])
+        if repo.id in context["projects"]
+        else {},
+    )
     feedback = context["feedback"].get(task.id)
     data = {
         "id": task.id,
+        "score_version": SCORE_VERSION,
         "title": task.title,
         "description": task.description,
         "url": task.url,
@@ -101,7 +112,11 @@ def task_view(task, repo, saved=False, profile=None, db=None, user=None, context
         "upstream": context["info"].get(task.id, {}),
         "project": context["projects"].get(repo.id, {}),
         "source_enabled": repo.enabled,
-        "metadata_origin": "curator reviewed" if correction else "derived",
+        "metadata_origin": "curator reviewed"
+        if correction
+        else "AI enriched + source labels"
+        if metadata.get("ai_model")
+        else "source derived",
         "can_manage": "administrator" in context["roles"]
         or ("maintainer" in context["roles"] and repo.id in context["scopes"]),
         "tracking": task.id in context["tracking"],
@@ -112,17 +127,26 @@ def task_view(task, repo, saved=False, profile=None, db=None, user=None, context
             100
             * sum(
                 w
+                * (
+                    sum(
+                        metadata.get("skill_weights", {}).get(s, 1)
+                        for s in metadata.get("skills", [])
+                    )
+                    / len(metadata["skills"])
+                    if key == "skills"
+                    else 1
+                )
                 for key, w in [
-                    ("skills", 0.35),
-                    ("topics", 0.20),
-                    ("difficulty", 0.15),
-                    ("effort", 0.15),
+                    ("skills", 0.60),
+                    ("topics", 0.15),
+                    ("difficulty", 0.20),
+                    ("effort", 0.05),
                 ]
                 if metadata.get(key) is not None
                 and metadata.get(key) != []
                 and metadata.get(key) != ""
             )
-            / 0.85
+            / 1.0
         ),
     }
     if profile is not None:

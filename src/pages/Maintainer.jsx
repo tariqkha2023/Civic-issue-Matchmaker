@@ -20,6 +20,7 @@ export default function Maintainer({ onError }) {
     {error && <p className="msg error" role="alert">{error}</p>}{message && <p className="msg success" role="status">{message}</p>}
     <label>Search issue titles<input value={q} onChange={e=>{setQ(e.target.value);setPage(1);}}/></label>
     {editing ? <section className="panel form"><h2>{editing.title}</h2><p className="muted">Corrections affect discovery and matching. The original issue metadata remains stored.</p><form onSubmit={submit}>
+      {editing.metadata.ai_evidence?.length>0&&<section><h3>AI suggestions and source evidence</h3><ul>{editing.metadata.ai_evidence.map((e,i)=><li key={i}><strong>{e.skill}</strong> ({e.basis || 'explicit'}): {e.rationale} {e.quote && <q>{e.quote}</q>}</li>)}</ul><p className="muted">Review suggestions against the source. Your saved correction takes priority.</p></section>}
       <label>Required skills (comma separated)<input value={form.skills} onChange={e => update('skills', e.target.value)}/></label>
       <label>Civic topics (comma separated)<input value={form.topics} onChange={e => update('topics', e.target.value)}/></label>
       <label>Difficulty<select value={form.difficulty} onChange={e => update('difficulty', e.target.value)}><option value="">Unknown</option>{['Beginner', 'Intermediate', 'Advanced'].map(d => <option key={d}>{d}</option>)}</select></label>

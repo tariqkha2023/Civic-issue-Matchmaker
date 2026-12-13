@@ -18,6 +18,9 @@ test('contributor discovers source issues, tracks work, rates relevance and expo
  await project.getByRole('button',{name:'Browse issues'}).click();
  await page.getByLabel('Search',{exact:true}).fill('Improve Python mapping API');
  await page.getByRole('button',{name:'Improve Python mapping API',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'AI-extracted requirements'})).toBeVisible();
+ await expect(page.locator('q').filter({hasText:'Python'})).toBeVisible();
+ await expect(page.getByText('testing · AI inferred',{exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'Open on GitHub'})).toHaveAttribute('href','https://github.com/hotosm/tasking-manager/issues/1');
  if(await page.getByRole('button',{name:'Unsave issue',exact:true}).count())await page.getByRole('button',{name:'Unsave issue',exact:true}).click();
  await page.getByRole('button',{name:'Save issue',exact:true}).click();
@@ -68,6 +71,7 @@ test('curator corrects metadata and administrator controls sources and roles',as
  await page.getByRole('button',{name:'Administration',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Users and roles'})).toBeVisible();
  await expect(page.getByRole('heading',{name:'GitHub sources and synchronization'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'AI issue enrichment'})).toBeVisible();
  const volunteer=page.locator('.adminAccount').filter({hasText:'volunteer@civic.demo'});
  await volunteer.getByLabel('Curator',{exact:true}).check();
  await volunteer.getByLabel('hotosm/tasking-manager',{exact:true}).check();
@@ -101,4 +105,26 @@ test('messages and notifications preserve account privacy and read state',async(
  await expect(page.getByRole('heading',{name:'Notifications',exact:true})).toBeVisible();
  const mark=page.getByRole('button',{name:'Mark all read'});if(await mark.isEnabled())await mark.click();
  await overflow(page,info.project.use.viewport.width);
+});
+
+test('contributor removes accidental tracking and can track the same issue again',async({page})=>{
+ await login(page,'volunteer@civic.demo');
+ await page.getByLabel('Search',{exact:true}).fill('Improve map keyboard navigation');
+ await page.getByRole('button',{name:'Improve map keyboard navigation',exact:true}).click();
+ await page.getByRole('button',{name:'Track contribution',exact:true}).click();
+ await page.getByRole('button',{name:'My contributions',exact:true}).click();
+ const item=page.locator('article').filter({has:page.getByRole('heading',{name:'Improve map keyboard navigation',exact:true})});
+ await item.getByRole('button',{name:'Remove contribution',exact:true}).click();
+ await item.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(item).toBeVisible();
+ await item.getByRole('button',{name:'Remove contribution',exact:true}).click();
+ await item.getByRole('button',{name:'Confirm removal',exact:true}).click();
+ await expect(item).toHaveCount(0);
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'My contributions',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Improve map keyboard navigation',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Discover',exact:true}).click();
+ await page.getByLabel('Search',{exact:true}).fill('Improve map keyboard navigation');
+ await page.getByRole('button',{name:'Improve map keyboard navigation',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Track contribution',exact:true})).toBeEnabled();
 });

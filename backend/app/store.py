@@ -237,6 +237,22 @@ class EventDelivery(Base):
     created_at: Mapped[float] = mapped_column(Float, default=time.time)
 
 
+class IssueEnrichment(Base):
+    __tablename__ = "issue_enrichments"
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"), primary_key=True)
+    content_hash: Mapped[str]
+    model: Mapped[str]
+    fields: Mapped[dict] = mapped_column(JSON)
+    cost: Mapped[float] = mapped_column(Float, default=0)
+    updated_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+class EnrichmentRun(Base):
+    __tablename__ = "enrichment_runs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fields: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
 class StagedIssue(Base):
     __tablename__ = "staged_issues"
     repository_id: Mapped[int] = mapped_column(

@@ -35,7 +35,7 @@ export default function Home({ savedOnly, selectedProject = '', go, onError }) {
         setMessage('Contribution tracked locally. Request any GitHub assignment from the source project.');
       } else {
         await api(`/tasks/${task.id}/feedback`, { method: 'PUT', body: { relevant, explanation } });
-        setMessage('Feedback saved. Your own feedback contributes a bounded factor to matching.');
+        setMessage('Feedback saved. Your feedback helps rank equally matched issues.');
       }
       if (detail?.id === task.id) setDetail(await api('/tasks/' + task.id));
       setReload(x => x + 1);
@@ -43,16 +43,17 @@ export default function Home({ savedOnly, selectedProject = '', go, onError }) {
   };
   const open = async task => { setError(''); setBusy(task.id); try { setDetail(await api('/tasks/' + task.id)); setExplanation(''); } catch (e) { fail(e); } finally { setBusy(null); } };
   const card = (t, expanded = false) => <article className="panel taskCard" key={t.id}>
-    <div className="taskHeader"><span className="eyebrow">{t.repository} {t.upstream?.number ? `· GitHub #${t.upstream.number}` : '· Archived local record'}</span><span className="score">{t.score == null ? 'Unscored' : `${t.score}% fit`}</span></div>
+    <div className="taskHeader"><span className="eyebrow">{t.repository} {t.upstream?.number ? `· GitHub #${t.upstream.number}` : '· Archived local record'}</span><span className="score">{t.score == null ? 'Limited information' : `${t.score}% fit`}</span></div>
     <h2>{expanded ? t.title : <button className="titleButton" onClick={() => open(t)}>{t.title}</button>}</h2>
-    <div className="tags"><span>{t.status}</span><span>{t.upstream?.assignees?.length ? 'Assigned upstream: ' + t.upstream.assignees.join(', ') : 'No upstream assignee recorded'}</span><span>{t.metadata.difficulty || 'Difficulty unknown'}</span><span>{t.metadata.effort == null ? 'Effort unknown' : t.metadata.effort + ' hours'}</span>{t.metadata.skills.map(s => <span key={s}>{s}</span>)}{t.metadata.topics.map(s => <span key={'topic'+s}>{s}</span>)}</div>
+    <div className="tags"><span>{t.status}</span><span>{t.upstream?.assignees?.length ? 'Assigned upstream: ' + t.upstream.assignees.join(', ') : 'No upstream assignee recorded'}</span><span>{t.metadata.difficulty || 'Difficulty unknown'}</span><span>{t.metadata.effort == null ? 'Effort unknown' : t.metadata.effort + ' hours'}</span>{t.metadata.skills.map(s => <span key={s}>{s}{t.metadata.skill_weights?.[s] === 0.5 ? ' · AI inferred' : ''}</span>)}{t.metadata.topics.map(s => <span key={'topic'+s}>{s}</span>)}</div>
     <p className={'taskDescription' + (expanded ? ' expanded' : '')}>{t.description || 'No description supplied.'}</p>
     <ul className="explanations">{t.explanations.map((s,i) => <li key={i}>{s}</li>)}</ul>
-    <p className="muted">Metadata coverage: {t.coverage ?? 0}% · {t.metadata_origin}. Compatibility is guidance, not acceptance probability.</p>
+    <p className="muted">Evidence coverage: {t.coverage ?? 0}% · {t.metadata_origin}. Evidence-backed fit awards matching points out of 100. Missing information limits the score; it does not establish a mismatch.</p>
     {t.metadata.needs_review && <p className="msg info">Source content changed after the curator review. Metadata needs re-review.</p>}
     <p className="freshness">Last successful source update: {time(t.last_successful_scan)}</p>
     {t.source_error && <p className="msg error">{t.source_error} Showing the previous snapshot.</p>}
     {(!t.source_enabled || t.upstream?.available === false) && <p className="msg info">Source disabled or issue unavailable. Your history is preserved.</p>}
+    {expanded && t.metadata.ai_evidence?.length > 0 && <section><h3>AI-extracted requirements</h3><p className="muted">Model: {t.metadata.ai_model}. AI suggestions may be mistaken. Inferred skills carry half weight; curator corrections take priority.</p><ul>{t.metadata.ai_evidence.map((e,i)=><li key={i}><strong>{e.skill}</strong> ({e.basis === 'inferred' ? 'AI inferred' : 'AI identified as stated'}): {e.rationale && <span>{e.rationale} </span>}{e.quote && <q>{e.quote}</q>}</li>)}</ul></section>}
     {expanded && <><p className="muted">Original labels: {t.labels.join(', ') || 'None'}. {t.metadata.provenance}</p><p className="muted">Project languages (context, not required issue skills): {(t.metadata.project_languages || []).join(', ') || 'Unknown'}.</p>{t.metadata.rationale && <p>Curator rationale: {t.metadata.rationale}</p>}</>}
     <div className="taskActions">
       {t.url && <a className="btn primary" href={t.url} target="_blank" rel="noopener noreferrer">Open on GitHub ↗</a>}
