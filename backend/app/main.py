@@ -355,10 +355,10 @@ def saved_tasks(
         .join(SavedTask, SavedTask.task_id == Task.id)
         .where(SavedTask.user_id == user.id)
         .order_by(SavedTask.saved_at.desc())
-    )
+    ).all()
     from app.views import projection_context
 
-    context = projection_context(db, user)
+    context = projection_context(db, user, [task.id for task, _ in rows])
     return [
         task_view(task, repo, True, user.profile, db, user, context)
         for task, repo in rows

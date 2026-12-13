@@ -4,24 +4,32 @@ from sqlalchemy import select
 
 from app.civic_causes import canonical
 from app.discovery_context import reviewed_context
-from app.enrichment import effective_metadata, project_context
+from app.enrichment import metadata_from_review, project_context
 from app.matching import SCORE_VERSION, evidence_strength, score
 from app.store import (
     AccountRole,
     Contribution,
-    IssueEnrichment,
     IssueInfo,
     IssueResearch,
     MaintainerAccess,
-    MetadataCorrection,
     RelevanceFeedback,
     ResearchControl,
     SourceSettings,
 )
 from app.task_guidance import task_guidance
 
+RESEARCH_READ_BATCH_SIZE = 128
 
-def projection_context(db, user, task_ids=None):
+
+def research_for_tasks(db, task_ids):
+    return {
+        row.task_id: row for row in db.scalars(
+            select(IssueResearch).where(IssueResearch.task_id.in_(task_ids))
+        )
+    }
+
+
+def projection_context(db, user, task_ids=None, *, include_research=True):
     def rows(model):
         if task_ids is None:
             return list(db.scalars(select(model)))
@@ -37,10 +45,8 @@ def projection_context(db, user, task_ids=None):
 
     return {
         "controls": {r.task_id: r.fields for r in rows(ResearchControl)},
-        "enrichments": {r.task_id: r for r in rows(IssueEnrichment)},
-        "research": {r.task_id: r for r in rows(IssueResearch)},
+        "research": {r.task_id: r for r in rows(IssueResearch)} if include_research else {},
         "info": {r.task_id: r.fields for r in rows(IssueInfo)},
-        "corrections": {r.task_id: r.fields for r in rows(MetadataCorrection)},
         "projects": {
             r.repository_id: r.fields for r in db.scalars(select(SourceSettings))
         },
@@ -79,11 +85,21 @@ def projection_context(db, user, task_ids=None):
     }
 
 
-def task_view(task, repo, saved=False, profile=None, db=None, user=None, context=None):
+def issue_projection(task, repo, context):
+    if "controls" in context:
+        task._research_control = context["controls"].get(task.id)
+    elif hasattr(task, "_research_control"):
+        del task._research_control
+    settings = context["projects"].get(repo.id)
+    project = project_context(settings) if settings is not None else {}
+    review = reviewed_context(task, context.get("research", {}).get(task.id), project)
+    return metadata_from_review(task, project, review), review
+
+
+def task_view(task, repo, saved=False, profile=None, db=None, user=None, context=None, *, projection=None):
     if context is None and db is not None and user is not None:
         context = projection_context(db, user, [task.id])
     context = context or {
-        "corrections": {},
         "info": {},
         "projects": {},
         "roles": set(),
@@ -92,25 +108,8 @@ def task_view(task, repo, saved=False, profile=None, db=None, user=None, context
         "tracking": set(),
         "completed": set(),
     }
-    if "controls" in context:
-        task._research_control = context["controls"].get(task.id)
-    elif hasattr(task, "_research_control"):
-        del task._research_control
-    correction = {}
-    metadata = effective_metadata(
-        task,
-        context.get("enrichments", {}).get(task.id),
-        correction,
-        project_context(context["projects"][repo.id])
-        if repo.id in context["projects"]
-        else {},
-        context.get("research", {}).get(task.id),
-    )
+    metadata, review = projection if projection is not None else issue_projection(task, repo, context)
     feedback = context["feedback"].get(task.id)
-    review = reviewed_context(
-        task, context.get("research", {}).get(task.id),
-        project_context(context["projects"][repo.id]) if repo.id in context["projects"] else {},
-    )
     uncertainties = (
         [review.get("uncertainty", "")]
         if review

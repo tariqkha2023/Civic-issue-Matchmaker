@@ -26,30 +26,34 @@ def research_status(user: Actor, db: DB):
     from app.discovery_context import reviewed_context
     from app.enrichment import MODEL, project_context
     from app.research_schema import VERSION, digest, source_hash
-    from app.store import IssueResearch, JobLease, ResearchControl, ResearchRun
-
-    rows = {r.task_id: r for r in db.scalars(select(IssueResearch))}
+    from app.store import JobLease, ResearchControl, ResearchRun
+    from app.views import RESEARCH_READ_BATCH_SIZE, research_for_tasks
     controls = {r.task_id: r.fields for r in db.scalars(select(ResearchControl))}
     projects = {r.repository_id: project_context(r.fields) for r in db.scalars(select(SourceSettings))}
     counts = dict(open_issues=0, collected=0, awaiting_interpretation=0,
                   saved_backgrounds=0, ai_backgrounds=0, with_background=0)
-    for task in db.scalars(select(Task).join(Repository).where(
-        Task.status == "open", Repository.source == "github", Repository.enabled.is_(True)
-    )):
-        task._research_control = controls.get(task.id)
-        counts["open_issues"] += 1
-        project = projects.get(task.repository_id, {})
-        row = rows.get(task.id)
-        data = row.fields if row else {}
-        bundle = data.get("bundle", {})
-        if (bundle.get("version") == VERSION and bundle.get("expires_at", 0) > time.time()
-                and bundle.get("source_hash") == source_hash(task, project)):
-            counts["collected"] += 1
-            counts["awaiting_interpretation"] += data.get("attempt_hash") != digest(bundle) or data.get("model") != MODEL
-        review = reviewed_context(task, row, project)
-        if review and review.get("background"):
-            counts["with_background"] += 1
-            counts["ai_backgrounds" if review.get("kind") == "ai_research" else "saved_backgrounds"] += 1
+    tasks = db.scalars(
+        select(Task).join(Repository).where(
+            Task.status == "open", Repository.source == "github", Repository.enabled.is_(True)
+        )
+    )
+    for batch in tasks.partitions(RESEARCH_READ_BATCH_SIZE):
+        rows = research_for_tasks(db, [task.id for task in batch])
+        for task in batch:
+            task._research_control = controls.get(task.id)
+            counts["open_issues"] += 1
+            project = projects.get(task.repository_id, {})
+            row = rows.get(task.id)
+            data = row.fields if row else {}
+            bundle = data.get("bundle", {})
+            if (bundle.get("version") == VERSION and bundle.get("expires_at", 0) > time.time()
+                    and bundle.get("source_hash") == source_hash(task, project)):
+                counts["collected"] += 1
+                counts["awaiting_interpretation"] += data.get("attempt_hash") != digest(bundle) or data.get("model") != MODEL
+            review = reviewed_context(task, row, project)
+            if review and review.get("background"):
+                counts["with_background"] += 1
+                counts["ai_backgrounds" if review.get("kind") == "ai_research" else "saved_backgrounds"] += 1
     latest = db.scalar(select(ResearchRun).order_by(ResearchRun.id.desc()).limit(1))
     lease = db.get(JobLease, "context-research")
     return {**counts, "running": bool(lease and lease.expires_at > time.time()),

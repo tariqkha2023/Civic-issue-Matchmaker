@@ -31,7 +31,10 @@ def normalize(value):
 
 
 def contains(text, term, expand=True):
-    text = " " + normalize(text) + " "
+    return contains_normalized(" " + normalize(text) + " ", term, expand)
+
+
+def contains_normalized(text, term, expand=True):
     alternatives = (
         next((group for group in SYNONYMS if term in group), [term])
         if expand
@@ -58,6 +61,8 @@ def search_result(task, meta, query, include_suggested=True, review=None, projec
     terms = normalize(query).split()
     if query.strip() and not terms:
         return None
+    if not terms:
+        return {"kind": "source", "rank": 0, "related_wording": False}
     recorded = [
         s
         for s in meta.get("skills", [])
@@ -86,15 +91,14 @@ def search_result(task, meta, query, include_suggested=True, review=None, projec
         ]
     )
     levels.append(("background", text))
-    if not terms:
-        return {"kind": "source", "rank": 0, "related_wording": False}
     for rank, (kind, text) in enumerate(levels):
-        if all(contains(text, term) for term in terms):
+        normalized = " " + normalize(text) + " "
+        if all(contains_normalized(normalized, term) for term in terms):
             return {
                 "kind": kind,
                 "rank": rank,
                 "related_wording": not all(
-                    contains(text, term, False) for term in terms
+                    contains_normalized(normalized, term, False) for term in terms
                 ),
             }
     return None

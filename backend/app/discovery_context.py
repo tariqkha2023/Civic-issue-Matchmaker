@@ -34,9 +34,8 @@ def reviewed_context(task, research=None, project=None):
     return research_review(task, research, project or {})
 
 
-def add_reviewed_skills(task, metadata, correction=None, research=None, project=None):
+def add_reviewed_skills(task, metadata, review):
     """Validated research suggestions remain inferred and carry half weight."""
-    review = reviewed_context(task, research, project)
     if not review:
         return metadata
     result = dict(metadata)

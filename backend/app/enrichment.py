@@ -115,16 +115,21 @@ def effective_metadata(task, enrichment=None, correction=None, project=None, res
     Legacy enrichment/correction parameters remain accepted for compatibility;
     their persisted fields never participate in this projection.
     """
-    from app.discovery_context import add_reviewed_skills, reviewed_context
+    from app.discovery_context import reviewed_context
+
+    return metadata_from_review(task, project, reviewed_context(task, research, project))
+
+
+def metadata_from_review(task, project, review):
+    from app.discovery_context import add_reviewed_skills
 
     meta = dict(task.metadata_fields)
-    review = reviewed_context(task, research, project)
     suggestions = [
         {"name": c["name"], "explanation": c["text"], "citations": c["citations"]}
         for c in (review or {}).get("citations", {}).get("causes", [])
     ]
     meta = classify(task, meta, project, None, suggestions)
-    return add_reviewed_skills(task, meta, research=research, project=project)
+    return add_reviewed_skills(task, meta, review)
 
 
 def validate_extraction(task, raw, *, check_evidence=True):
